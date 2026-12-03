@@ -1,0 +1,7 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- CritCheck plugin icon: a Figma annotation marker carrying a checkmark.
+       Marker silhouette = rounded square with a sharp bottom-left corner
+       (a compact canvas-marker shape). Swap the fill to re-brand. -->
+  <path d="M48 16 L80 16 Q108 16 108 44 L108 76 Q108 104 80 104 L28 104 Q20 104 20 96 L20 44 Q20 16 48 16 Z" fill="#FF4F00"/>
+  <path d="M44 62 L58 76 L86 46" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

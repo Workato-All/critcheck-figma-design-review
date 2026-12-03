@@ -1,0 +1,5 @@
+{
+  "//": "Not a published package. The repo root is type:module, which would make code.js ESM and strip its CommonJS export footer. Figma ignores this file; it exists so the contract test can require() the plugin instead of evaluating it.",
+  "private": true,
+  "type": "commonjs"
+}

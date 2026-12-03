@@ -1,0 +1,4564 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    color-scheme: light dark;
+    --danger-color: var(--figma-color-text-danger, #f24822);
+    --focus-color: var(--figma-color-border-selected, #0d99ff);
+    --surface-subtle: var(--figma-color-bg-secondary, #f7f7f7);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 11px/16px Inter, "Helvetica Neue", sans-serif;
+    color: var(--figma-color-text, #333);
+    background: var(--figma-color-bg, #fff);
+  }
+  .wrap { padding: 12px 16px 16px; }
+  h1 { font-size: 12px; font-weight: 600; margin: 0; }
+  #uiBuild { display: none; }
+  .muted { color: var(--figma-color-text-secondary, #888); }
+  .row { display: flex; align-items: center; gap: 6px; }
+  .spread { justify-content: space-between; }
+  .context { margin: 4px 0 12px; font-size: 11px; line-height: 15px; }
+
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--figma-color-icon-tertiary, #ccc); flex: none; }
+  .dot.ok { background: var(--figma-color-icon-success, #14ae5c); }
+  .dot.bad { background: var(--danger-color); }
+
+  /* Text-size control: scales the whole .wrap via CSS zoom rather than
+     rewriting every px value in this stylesheet to rem. Floats bottom-right,
+     just left of the resize handle, so it stays reachable regardless of
+     scroll position without crowding the header. */
+  .font-size-control {
+    position: fixed;
+    right: 24px;
+    bottom: 3px;
+    z-index: 20;
+    gap: 2px;
+    padding: 3px 4px;
+    border-radius: 6px;
+    border: 1px solid var(--figma-color-border, #e6e6e6);
+    background: var(--figma-color-bg, #fff);
+  }
+  .font-size-btn {
+    background: none;
+    border: 1px solid var(--figma-color-border, #e6e6e6);
+    border-radius: 4px;
+    color: var(--figma-color-text-secondary, #888);
+    font-weight: 700;
+    line-height: 1;
+    padding: 3px 5px;
+  }
+  .font-size-btn:not(:disabled):hover { background: var(--figma-color-bg-hover, #e6e6e6); color: inherit; }
+  .font-size-btn:disabled { opacity: .4; cursor: default; }
+  #fontSizeLabel { min-width: 30px; text-align: center; font-variant-numeric: tabular-nums; }
+
+  fieldset {
+    border: 1px solid var(--figma-color-border, #e6e6e6);
+    border-radius: 6px;
+    margin: 0 0 8px;
+    padding: 8px 10px 10px;
+  }
+  legend { font-size: 11px; font-weight: 600; padding: 0 4px; }
+  label { display: flex; align-items: flex-start; gap: 6px; margin: 4px 0; cursor: pointer; }
+  label input { margin-top: 2px; }
+
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .mode-card { display: block; margin: 0; }
+  .mode-card > input { position: absolute; opacity: 0; pointer-events: none; }
+  .mode-copy {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 66px;
+    padding: 9px 10px 9px 32px;
+    border: 1px solid var(--figma-color-border, #e6e6e6);
+    border-radius: 8px;
+    background: var(--figma-color-bg, #fff);
+  }
+  .mode-copy::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    width: 14px;
+    height: 14px;
+    border: 1px solid var(--figma-color-border, #b3b3b3);
+    border-radius: 3px;
+    background: var(--figma-color-bg, #fff);
+  }
+  .mode-card > input:checked + .mode-copy::before {
+    content: "✓";
+    display: grid;
+    place-items: center;
+    border-color: var(--figma-color-border-selected, #0d99ff);
+    background: var(--figma-color-bg-brand, #0d99ff);
+    color: var(--figma-color-text-onbrand, #fff);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 14px;
+  }
+  .mode-copy strong { display: block; font-size: 11px; line-height: 14px; font-weight: 600; }
+  .mode-copy small { display: block; color: var(--figma-color-text-secondary, #888); font-size: 10px; line-height: 13px; }
+  .mode-card > input:checked + .mode-copy {
+    border-color: var(--figma-color-border-selected, #0d99ff);
+    box-shadow: inset 0 0 0 1px var(--figma-color-border-selected, #0d99ff);
+    background: var(--figma-color-bg-selected, #e5f4ff);
+  }
+  .mode-card > input:focus-visible + .mode-copy {
+    outline: 2px solid var(--figma-color-border-selected, #0d99ff);
+    outline-offset: 1px;
+  }
+  input[type=text], textarea, select {
+    width: 100%;
+    font: inherit;
+    color: inherit;
+    background: var(--figma-color-bg, #fff);
+    border: 1px solid var(--figma-color-border, #e6e6e6);
+    border-radius: 4px;
+    padding: 5px 6px;
+    outline: none;
+  }
+  input[type=text]:focus, textarea:focus, select:focus { border-color: var(--figma-color-border-selected, #0d99ff); }
+  input[type=text]:focus-visible, textarea:focus-visible, select:focus-visible {
+    outline: 2px solid var(--figma-color-border-selected, #0d99ff);
+    outline-offset: 1px;
+  }
+  input[type=text]:disabled, textarea:disabled, select:disabled {
+    background: var(--figma-color-bg-secondary, #f5f5f5);
+    color: var(--figma-color-text-secondary, #888);
+    cursor: not-allowed;
+  }
+  textarea { resize: vertical; min-height: 44px; }
+  #askQuestionText { min-height: 88px; }
+
+  button {
+    font: inherit;
+    font-weight: 500;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    padding: 7px 12px;
+    cursor: pointer;
+    background: var(--figma-color-bg-secondary, #f0f0f0);
+    color: inherit;
+  }
+  button:not(:disabled):not(.tab):not(.linkish):not(.primary):hover {
+    background: var(--figma-color-bg-hover, #e6e6e6);
+  }
+  button:not(:disabled):not(.tab):not(.linkish):not(.primary):active {
+    background: var(--figma-color-bg-pressed, #d9d9d9);
+  }
+  button.primary {
+    background: var(--figma-color-bg-brand, #0d99ff);
+    color: var(--figma-color-text-onbrand, #fff);
+    width: 100%;
+  }
+  button.primary:not(:disabled):hover { background: var(--figma-color-bg-brand-hover, #0c8ce9); }
+  button.primary:not(:disabled):active { background: var(--figma-color-bg-brand-pressed, #0b7dcc); }
+  button.danger { color: var(--danger-color); }
+  button:disabled {
+    opacity: .7;
+    cursor: default;
+    background: var(--figma-color-bg-secondary, #f0f0f0);
+    color: var(--figma-color-text-secondary, #888);
+  }
+  button.is-busy { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .linkish { background: none; border: none; padding: 0; color: var(--figma-color-text-brand, #0d99ff); font-weight: 400; }
+  .linkish:disabled { background: none; }
+  .linkish[aria-busy="true"] { cursor: progress; }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2px;
+    margin: 0 0 10px;
+    border-bottom: 1px solid var(--figma-color-border, #e6e6e6);
+  }
+  .top-tabs {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    border-bottom: 0;
+  }
+  .top-tab {
+    min-height: 34px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--figma-color-bg-secondary, #f0f0f0);
+    color: var(--figma-color-text, #333);
+    padding: 7px 8px;
+    font-size: 11px;
+    line-height: 15px;
+  }
+  .top-tab:hover { background: var(--figma-color-bg-hover, #e6e6e6); }
+  .top-tab[aria-selected="true"] {
+    background: var(--figma-color-bg-selected, #e5f4ff);
+    border-color: var(--figma-color-border-selected, #0d99ff);
+    font-weight: 600;
+  }
+  .top-tab:focus-visible {
+    outline: 2px solid var(--figma-color-border-selected, #0d99ff);
+    outline-offset: 1px;
+  }
+  .sub-tabs { margin-bottom: 10px; }
+  #findingsTabs { margin-bottom: 4px; }
+  .tab {
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    color: var(--figma-color-text-secondary, #888);
+    font-size: 12px;
+    line-height: 15px;
+    padding: 6px 8px 5px;
+  }
+  .tab:hover { color: var(--figma-color-text, #333); }
+  .tab[aria-selected="true"] {
+    color: var(--figma-color-text, #333);
+    border-bottom-color: var(--figma-color-border-selected, #0d99ff);
+    font-weight: 600;
+  }
+  .tab:focus-visible {
+    outline: 2px solid var(--figma-color-border-selected, #0d99ff);
+    outline-offset: -2px;
+  }
+
+  details { margin-top: 8px; }
+  summary { cursor: pointer; font-size: 11px; font-weight: 600; }
+  .summary-note { margin-left: 4px; font-size: 11px; font-weight: 400; }
+  details .inner { padding: 6px 0 0; }
+  .backend-status { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; color: var(--danger-color); font-weight: 500; }
+  #reviewOptions .inner { padding: 6px 0 0; }
+  .field { margin-bottom: 6px; }
+  .field > div:first-child { margin-bottom: 3px; font-size: 11px; font-weight: 500; }
+
+  .hint { color: var(--figma-color-text-secondary, #888); margin-top: 3px; font-size: 11px; line-height: 15px; }
+  .error { color: var(--danger-color); margin: 6px 0; white-space: pre-wrap; }
+  /* Backend warnings that don't fail the run — e.g. the review landing on a
+     different model than the one it asked for. */
+  .notices {
+    display: none;
+    margin: 6px 0;
+    padding: 7px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--figma-color-border, #e5e5e5);
+    background: var(--figma-color-bg-warning-tertiary, #fff8e1);
+    font-size: 11px;
+    line-height: 15px;
+  }
+  .notices div + div { margin-top: 3px; }
+  /* What this run is reviewing, shown from the first moment of the run so a
+     wrong scope can be canceled before it costs 20 minutes. */
+  .scopeline {
+    padding: 7px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--figma-color-border, #e5e5e5);
+    background: var(--figma-color-bg-secondary, #f7f7f7);
+    font-size: 11px;
+    line-height: 15px;
+  }
+  .scope-drift { margin-top: 4px; color: var(--danger-color); }
+  .question-box {
+    display: block;
+    margin-top: 6px;
+    padding: 8px;
+    border: 1px solid var(--figma-color-border, #e6e6e6);
+    border-radius: 6px;
+    background: var(--figma-color-bg, #fff);
+  }
+  .question-title { font-size: 12px; font-weight: 600; }
+  .running-question {
+    display: none;
+    margin-bottom: 10px;
+    padding: 9px;
+    border: 1px solid var(--figma-color-border, #e6e6e6);
+    border-radius: 6px;
+    background: var(--figma-color-bg-secondary, #f7f7f7);
+  }
+  .running-question-label {
+    color: var(--figma-color-text-secondary, #888);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .running-question-text { margin-top: 3px; white-space: pre-wrap; }
+  .running-conversation { display: none; max-height: 260px; }
+
+  #runPanel, #resultPanel, #historyPanel { display: none; }
+  .statusline { font-weight: 600; font-size: 12px; margin-bottom: 6px; }
+  .elapsed { font-variant-numeric: tabular-nums; font-weight: 400; }
+  .bar {
+    height: 4px; border-radius: 2px; overflow: hidden;
+    background: var(--figma-color-bg-secondary, #ececec);
+  }
+  .bar-fill {
+    height: 100%; width: 30%; border-radius: 2px;
+    background: var(--figma-color-bg-brand, #0d99ff);
+    animation: barslide 1.6s ease-in-out infinite;
+  }
+  @keyframes barslide { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }
+  .feed { margin: 8px 0; }
+  .feed div { padding: 2px 0; color: var(--figma-color-text-secondary, #888); }
+  .feed div.current { color: var(--figma-color-text, #333); }
+  /* The fan-out reviewers. A combined check splits into parallel subagents, and
+     that stretch is the longest part of a review — it used to render as one
+     unchanging line. Each reviewer states its own current activity. */
+  .reviewers { display: none; margin: 8px 0 4px; }
+  .reviewers .reviewers-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--figma-color-text-secondary, #888);
+    margin-bottom: 4px;
+  }
+  .reviewer {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 2px 0;
+    line-height: 15px;
+  }
+  .reviewer .who { color: var(--figma-color-text, #333); }
+  .reviewer.finished .who { color: var(--figma-color-text-secondary, #888); }
+  .reviewer .doing {
+    flex: 1;
+    color: var(--figma-color-text-secondary, #888);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .reviewer .cost { color: var(--figma-color-text-secondary, #888); font-variant-numeric: tabular-nums; }
+  .resultbox {
+    background: var(--figma-color-bg-secondary, #f7f7f7);
+    border: 1px solid var(--figma-color-border, #e6e6e6);
+    border-radius: 6px;
+    padding: 10px;
+    max-height: 320px;
+    overflow: auto;
+    user-select: text;
+  }
+  .resultbox p { margin: 0 0 6px; }
+  .resultbox ul { margin: 0 0 6px 16px; padding: 0; }
+  .resultbox li { margin: 2px 0; }
+  .resultbox h4 { margin: 10px 0 4px; font-size: 11px; }
+  .resultbox code {
+    background: var(--figma-color-bg, #fff);
+    border: 1px solid var(--figma-color-border, #e6e6e6);
+    border-radius: 3px;
+    padding: 0 3px;
+  }
+  .markdown-table-wrap {
+    margin: 0 0 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    border: 1px solid var(--figma-color-border, #e6e6e6);
+    border-radius: 4px;
+  }
+  .resultbox table {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: collapse;
+    font-size: 12px;
+    line-height: 17px;
+  }
+  .resultbox th, .resultbox td {
+    padding: 5px 6px;
+    border-bottom: 1px solid var(--figma-color-border, #e6e6e6);
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: break-word;
+    word-break: normal;
+    hyphens: none;
+    white-space: normal;
+  }
+  .resultbox th:first-child, .resultbox td:first-child { min-width: 150px; }
+  .resultbox th:last-child, .resultbox td:last-child { min-width: 220px; }
+  .resultbox th {
+    font-weight: 600;
+    background: var(--figma-color-bg, #fff);
+  }
+  .resultbox tbody tr:last-child td { border-bottom: 0; }
+  .thread-message + .thread-message {
+    border-top: 1px solid var(--figma-color-border, #e6e6e6);
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+  .thread-role { font-weight: 600; margin-bottom: 4px; }
+  .thread-user { white-space: pre-wrap; }
+  .history-list { display: grid; gap: 6px; min-width: 0; }
+  #historyPanel .history-list { margin-top: 8px; }
+  .history-item {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 8px 9px;
+    text-align: left;
+    border: 1px solid var(--figma-color-border, #e6e6e6);
+    background: var(--figma-color-bg-secondary, #f7f7f7);
+    overflow: hidden;
+  }
+  .history-item:hover { border-color: var(--figma-color-border-selected, #0d99ff); }
+  .history-item-title,
+  .history-item-meta,
+  .history-item-preview {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    white-space: normal;
+  }
+  .history-item-title { font-weight: 600; }
+  .history-item-meta { margin-top: 2px; color: var(--figma-color-text-secondary, #888); }
+  .history-item-preview {
+    margin-top: 3px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    color: var(--figma-color-text-secondary, #888);
+  }
+  .tab-count {
+    display: inline-block;
+    min-width: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: var(--figma-color-bg-brand, #0d99ff);
+    color: var(--figma-color-text-onbrand, #fff);
+    font-variant-numeric: tabular-nums;
+  }
+  .runbanner {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    padding: 9px;
+    margin-bottom: 10px;
+    border: 1px solid var(--figma-color-border-selected, #0d99ff);
+    border-radius: 6px;
+    background: var(--figma-color-bg-secondary, #f7f7f7);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .08);
+  }
+  .runbanner > * + * { margin-top: 6px; }
+  .runbanner .statusline { margin: 0; }
+  .run-destination { margin-top: 2px; }
+  .followup-toast {
+    position: fixed;
+    right: 16px;
+    bottom: 42px;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    max-width: calc(100% - 32px);
+    padding: 6px 8px 6px 10px;
+    border: 1px solid var(--figma-color-border, #e6e6e6);
+    border-radius: 999px;
+    background: var(--figma-color-bg-secondary, #f7f7f7);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+  }
+  .followup-toast-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .followup-toast button {
+    flex: none;
+    padding: 2px 4px;
+  }
+  .followup-toast.is-done {
+    border-color: var(--figma-color-border-success, #14ae5c);
+    color: var(--figma-color-text-success, #14ae5c);
+  }
+  .followup-toast.is-error { border-color: var(--danger-color); }
+  .followup-toast button { flex: none; }
+  /* Keep the notification compact and transient; it should inform without
+     taking ownership of the scroll position or adding a second toolbar. */
+  .reviewcard {
+    padding: 9px;
+    margin-bottom: 12px;
+    border: 1px solid var(--figma-color-border, #e6e6e6);
+    border-radius: 6px;
+    background: var(--figma-color-bg-secondary, #f7f7f7);
+  }
+  .reviewcard .statusline { margin: 0; }
+  .reviewcard summary { cursor: pointer; font-weight: 600; }
+  .reviewcard .resultbox { margin-top: 6px; }
+  .ann-toolbar { min-height: 24px; margin-bottom: 8px; }
+  .ann-list { display: grid; gap: 8px; }
+  .ann-list[aria-busy="true"] { cursor: progress; }
+  .ann-group {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 14px 2px 0;
+    font-weight: 600;
+    color: var(--figma-color-text-secondary, #888);
+  }
+  .ann-group:first-child { margin-top: 0; }
+  .ann-rowwrap { display: flex; align-items: flex-start; }
+  .ann-rowwrap .ann-row { flex: 1; min-width: 0; }
+  /* Resolve is the action taken once per finding, so it sits on the collapsed
+     row. Expanding to reach it cost a click on every one of them. */
+  .ann-quick { flex: none; margin: 9px 8px 0 0; }
+  .ann-item {
+    border: 1px solid var(--figma-color-border, #e6e6e6);
+    border-radius: 8px;
+    background: var(--figma-color-bg, #fff);
+    overflow: hidden;
+  }
+  .ann-item.is-open {
+    border-color: var(--focus-color);
+    box-shadow: 0 0 0 1px var(--focus-color);
+  }
+  .ann-row {
+    display: block;
+    width: 100%;
+    padding: 10px 10px 9px;
+    text-align: left;
+    border: none;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  .ann-row:hover { background: var(--figma-color-bg-hover, #f2f2f2); }
+  .ann-primary { display: flex; gap: 7px; align-items: flex-start; }
+  .ann-head { display: flex; gap: 5px; align-items: baseline; margin: 5px 0 0 19px; }
+  .ann-index { color: var(--figma-color-text-secondary, #888); font-variant-numeric: tabular-nums; }
+  .ann-node { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ann-message {
+    color: var(--figma-color-text, #333);
+    font-weight: 600;
+    line-height: 17px;
+    overflow-wrap: anywhere;
+  }
+  .ann-meta-separator { color: var(--figma-color-text-tertiary, #b3b3b3); }
+  .ann-focus-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--figma-color-text-brand, #0d99ff);
+  }
+  .ann-focus-status::before,
+  .is-busy::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    flex: none;
+    border: 1.5px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin .75s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  /* Collapsed rows show a two-line gist; the open row shows all of it. */
+  .ann-item:not(.is-open) .ann-message {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .ann-detail {
+    padding: 2px 10px 10px 29px;
+    border-top: 1px solid var(--figma-color-border, #e6e6e6);
+    background: var(--surface-subtle);
+  }
+  .ann-detail > * + * { margin-top: 10px; }
+  .ann-section { padding-top: 8px; }
+  .ann-section + .ann-section { border-top: 1px solid var(--figma-color-border, #e6e6e6); }
+  .ann-detail-label { font-weight: 500; }
+  .ann-actions { display: flex; gap: 4px; align-items: center; }
+  .ann-feedback-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ann-feedback-note { margin-top: 6px; }
+  .ann-feedback-save-row { display: flex; justify-content: flex-end; margin-top: 6px; }
+  .ann-feedback-save-row button { min-width: 96px; }
+  .ann-feedback-status { margin-top: 4px; }
+  .ann-copy-section { padding-top: 8px; }
+  .ann-copy-section + .ann-section { border-top: 1px solid var(--figma-color-border, #e6e6e6); }
+  .ann-suggestion { margin-top: 5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ann-copy-quick.is-copied { color: var(--figma-color-text-success, #14ae5c); }
+  .ann-apply-quick { width: auto !important; min-width: 48px; padding: 0 7px !important; }
+  .ann-question-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
+  .ann-question-actions button { min-width: 96px; }
+  .ann-actions button,
+  .ann-quick {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 26px;
+    padding: 0;
+    border-color: var(--figma-color-border, #e6e6e6);
+    color: var(--figma-color-text-secondary, #888);
+  }
+  .ann-actions button:hover, .ann-quick:hover { color: var(--figma-color-text, #333); }
+  .ann-resolve:disabled, .ann-reject:disabled { opacity: 1; }
+  .ann-resolve:hover, .ann-reject:hover { background: var(--figma-color-bg-hover, #e6e6e6); }
+  .ann-actions button.selected {
+    border-color: var(--figma-color-border-selected, #0d99ff);
+    background: var(--figma-color-bg-selected, #e5f4ff);
+    color: var(--figma-color-text-brand, #0d99ff);
+  }
+  .ann-quick.is-busy svg { display: none; }
+  .action-tooltip {
+    position: fixed;
+    z-index: 1000;
+    max-width: min(260px, calc(100vw - 16px));
+    padding: 7px 9px;
+    border-radius: 5px;
+    background: var(--figma-color-text, #333);
+    color: var(--figma-color-bg, #fff);
+    font-size: 11px;
+    line-height: 16px;
+    box-shadow: 0 2px 8px #0002;
+    pointer-events: none;
+  }
+  .ann-detail textarea { min-height: 42px; }
+  .ann-empty { padding: 10px 0; color: var(--figma-color-text-secondary, #888); }
+  .ann-skeleton { display: grid; gap: 8px; }
+  .ann-skeleton-card {
+    height: 72px;
+    border: 1px solid var(--figma-color-border, #e6e6e6);
+    border-radius: 8px;
+    background: var(--surface-subtle);
+    overflow: hidden;
+  }
+  .ann-skeleton-card::after {
+    content: "";
+    display: block;
+    width: 45%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, var(--figma-color-bg-hover, #e9e9e9), transparent);
+    animation: shimmer 1.15s ease-in-out infinite;
+  }
+  @keyframes shimmer { from { transform: translateX(-110%); } to { transform: translateX(245%); } }
+  @media (prefers-reduced-motion: reduce) {
+    .ann-focus-status::before, .is-busy::after, .ann-skeleton-card::after { animation: none; }
+  }
+  .ann-resolved-item {
+    padding: 8px 9px;
+    border: 1px solid var(--figma-color-border, #e6e6e6);
+    border-radius: 4px;
+    color: var(--figma-color-text-secondary, #888);
+  }
+  .ann-resolved-item .ann-node { color: var(--figma-color-text, #333); }
+  .stack > * + * { margin-top: 8px; }
+  #deleteAnnotationsListBtn { width: 100%; }
+  .resize-handle {
+    position: fixed;
+    right: 3px;
+    bottom: 3px;
+    z-index: 20;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    cursor: nwse-resize;
+    touch-action: none;
+    user-select: none;
+    opacity: .65;
+  }
+  .resize-handle::before,
+  .resize-handle::after {
+    content: "";
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    border-right: 1px solid var(--figma-color-icon-tertiary, #999);
+    border-bottom: 1px solid var(--figma-color-icon-tertiary, #999);
+  }
+  .resize-handle::before { width: 8px; height: 8px; }
+  .resize-handle::after { width: 4px; height: 4px; right: 6px; bottom: 6px; }
+  .resize-handle:hover,
+  .resize-handle:focus-visible {
+    background: var(--figma-color-bg-hover, #e6e6e6);
+    opacity: 1;
+  }
+  .resize-handle:focus-visible {
+    outline: 2px solid var(--figma-color-border-selected, #0d99ff);
+    outline-offset: 1px;
+  }
+  body.is-resizing,
+  body.is-resizing * {
+    cursor: nwse-resize !important;
+    user-select: none !important;
+  }
+  /* Resize ghost: the real window resize is an async round trip through the
+     plugin main thread (figma.ui.resize), so following the pointer with the
+     real window is one frame-or-more late and reads as stutter/lag. This
+     outline is pure CSS, updated synchronously on every pointermove, and
+     tracks the target size instantly; the real window catches up underneath
+     it and snaps exact on release. */
+  .resize-ghost {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 30;
+    box-sizing: border-box;
+    border: 1px dashed var(--figma-color-border-selected, #0d99ff);
+    background: transparent;
+    pointer-events: none;
+  }
+  body.is-resizing .resize-ghost { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="row spread">
+    <h1>🕵️ CritCheck <span class="muted" style="font-weight:400" id="uiBuild"></span></h1>
+  </div>
+  <div class="context muted" id="context">—</div>
+
+  <!-- Progress is a banner, not a panel. A 6-12 minute review must not take
+       the whole plugin hostage: the findings already on the canvas stay
+       readable, and the tab bar stays reachable, while one runs. -->
+  <div id="runBanner" class="runbanner" style="display:none">
+    <div class="statusline"><span id="runStatus">Starting…</span> <span class="elapsed muted" id="elapsed"></span></div>
+    <div class="hint run-destination" id="runDestination" role="status" style="display:none"></div>
+    <div class="bar" role="progressbar" aria-label="Review progress" aria-valuetext="Review in progress"><div class="bar-fill" aria-hidden="true"></div></div>
+    <div class="row spread">
+      <button class="linkish" id="runDetailsToggle" type="button" aria-expanded="false">Show details</button>
+      <button class="linkish danger" id="cancelBtn" type="button">Cancel</button>
+    </div>
+    <div id="runDetails" style="display:none">
+      <div class="scopeline" id="runScope" style="display:none">
+        <div id="runScopeText"></div>
+        <div class="scope-drift" id="runScopeDrift" style="display:none"></div>
+      </div>
+      <div class="resultbox running-conversation" id="runningConversation"></div>
+      <div class="running-question" id="runningQuestion">
+        <div class="running-question-label">Your question</div>
+        <div class="running-question-text" id="runningQuestionText"></div>
+      </div>
+      <div class="feed" id="feed"></div>
+      <div class="reviewers" id="reviewers"></div>
+      <div class="notices" id="runNotices"></div>
+      <div class="error" id="runError" role="alert" style="display:none"></div>
+      <div class="hint">Usually 6–12 minutes. You can keep working in Figma while the check runs.</div>
+    </div>
+  </div>
+
+  <div class="tabs top-tabs" id="tabs" role="tablist" aria-label="CritCheck" aria-orientation="horizontal">
+    <button class="top-tab" id="designCheckTopTab" data-tab-group="top" data-tab-name="design" type="button" role="tab" aria-selected="true" aria-controls="designCheckPanel" tabindex="0">CritCheck</button>
+    <button class="top-tab" id="findingsTopTab" data-tab-group="top" data-tab-name="findings" type="button" role="tab" aria-selected="false" aria-controls="findingsPanel" tabindex="-1">Findings <span class="tab-count" id="annotationsTopTabCount" style="display:none"></span></button>
+    <button class="top-tab" id="settingsTopTab" data-tab-group="top" data-tab-name="settings" type="button" role="tab" aria-selected="false" aria-controls="settingsPanel" tabindex="-1">Backend settings</button>
+  </div>
+
+  <div id="designCheckPanel" role="tabpanel" aria-labelledby="designCheckTopTab">
+    <div class="tabs sub-tabs" id="designTabs" role="tablist" aria-label="CritCheck" aria-orientation="horizontal">
+      <button class="tab" id="reviewTab" data-tab-group="design" data-tab-name="review" type="button" role="tab" aria-selected="true" aria-controls="reviewTabPanel" tabindex="0">New check</button>
+      <button class="tab" id="questionTab" data-tab-group="design" data-tab-name="question" type="button" role="tab" aria-selected="false" aria-controls="questionTabPanel" tabindex="-1">Ask</button>
+    </div>
+  <div id="form">
+    <div id="reviewTabPanel" role="tabpanel" aria-labelledby="reviewTab">
+      <fieldset>
+        <legend>Scope</legend>
+        <label><input type="radio" name="scope" value="page" checked> <span>Whole page <span class="muted" id="scopePageName"></span></span></label>
+        <label><input type="radio" name="scope" value="selection" id="scopeSelection"> <span>Current selection <span class="muted" id="scopeSelectionNames">(nothing selected)</span></span></label>
+        <label><input type="radio" name="scope" value="custom"> <span>Describe an area</span></label>
+        <input type="text" id="customArea" placeholder='e.g. "the code editor part"' style="display:none">
+      </fieldset>
+
+      <fieldset>
+        <legend>Check</legend>
+        <!-- Card order is also the section order of a combined run; the composite
+             audit comes last. -->
+        <div class="mode-grid">
+          <label class="mode-card">
+            <input type="checkbox" name="modes" value="copy_check">
+            <span class="mode-copy"><strong>Copy check</strong><small>Voice, clarity, and terminology</small></span>
+          </label>
+          <label class="mode-card">
+            <input type="checkbox" name="modes" value="state_check">
+            <span class="mode-copy"><strong>State check</strong><small>Missing states, failures, and edge cases</small></span>
+          </label>
+          <label class="mode-card">
+            <input type="checkbox" name="modes" value="flow_hierarchy_check">
+            <span class="mode-copy"><strong>Flow &amp; hierarchy check</strong><small>Navigation, hierarchy, and patterns</small></span>
+          </label>
+          <label class="mode-card">
+            <input type="checkbox" name="modes" value="simplify">
+            <span class="mode-copy"><strong>Simplify</strong><small>Reduce steps, decisions, and cognitive load</small></span>
+          </label>
+          <label class="mode-card">
+            <input type="checkbox" name="modes" value="pre_handoff_audit">
+            <span class="mode-copy"><strong>Pre-handoff audit</strong><small>All four checks and a readiness verdict</small></span>
+          </label>
+          <label class="mode-card">
+            <input type="checkbox" name="modes" value="custom_check" id="customCheckMode" aria-controls="customCheckOptions" aria-expanded="false">
+            <span class="mode-copy"><strong>Customise your check</strong><small>Specify what you want reviewed</small></span>
+          </label>
+        </div>
+        <div class="field" id="customCheckOptions" style="display:none;margin-top:8px">
+          <label for="customCheckPrompt">What would you like to check?</label>
+          <textarea id="customCheckPrompt" rows="3" maxlength="8000" aria-describedby="customCheckHint" placeholder="e.g. Check that every destructive action explains its consequences and offers a way to cancel."></textarea>
+          <div class="hint" id="customCheckHint">Findings will be added as annotations to relevant layers.</div>
+        </div>
+      </fieldset>
+
+      <fieldset id="reviewOptions">
+        <legend>Review options <span class="summary-note muted" id="reviewOptionsSummary">All priorities</span></legend>
+        <div class="inner">
+          <div class="field">
+            <div>Findings to post</div>
+            <div class="mode-grid" id="severityOptions">
+              <label class="mode-card">
+                <input type="checkbox" name="severity" value="blocker" checked>
+                <span class="mode-copy"><strong>Blockers</strong><small>Stops handoff or causes a serious failure</small></span>
+              </label>
+              <label class="mode-card">
+                <input type="checkbox" name="severity" value="high" checked>
+                <span class="mode-copy"><strong>High-priority</strong><small>Material usability, clarity, or consistency issue</small></span>
+              </label>
+              <label class="mode-card">
+                <input type="checkbox" name="severity" value="medium" checked>
+                <span class="mode-copy"><strong>Low-priority</strong><small>Worth fixing, but work can continue</small></span>
+              </label>
+              <label class="mode-card">
+                <input type="checkbox" name="severity" value="nitpick" checked>
+                <span class="mode-copy"><strong>Nitpicks</strong><small>Small polish or wording improvements</small></span>
+              </label>
+            </div>
+          </div>
+          <div class="field" style="margin-top:8px">
+            <div>PRD <span class="muted">(optional)</span></div>
+          <textarea id="prd" placeholder="Paste requirements, a link, or a ticket key"></textarea>
+          <div class="hint">If the file name includes a ticket key, it appears here automatically.</div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend id="additionalInstructionsLabel">Anything to add?</legend>
+        <textarea id="additionalInstructions" aria-labelledby="additionalInstructionsLabel" rows="2" maxlength="4000" placeholder="Extra context, focus areas, or instructions (optional)"></textarea>
+      </fieldset>
+
+      <div class="error" id="formError" role="alert" style="display:none"></div>
+      <button class="primary" id="runBtn">Run Flow &amp; hierarchy check</button>
+      <div class="hint" style="margin-top:6px">Usually 6–12 minutes. You can keep working in Figma while it runs.</div>
+    </div>
+    <div id="questionTabPanel" class="question-panel" role="tabpanel" aria-labelledby="questionTab" style="display:none">
+      <fieldset>
+        <legend>Scope</legend>
+        <label><input type="radio" name="askScope" value="page" checked> <span>Whole page <span class="muted" id="askScopePageName"></span></span></label>
+        <label><input type="radio" name="askScope" value="selection" id="askScopeSelection"> <span>Current selection <span class="muted" id="askScopeSelectionNames">(nothing selected)</span></span></label>
+        <label><input type="radio" name="askScope" value="custom"> <span>Describe an area</span></label>
+        <input type="text" id="askCustomArea" placeholder='e.g. "the code editor part"' style="display:none">
+      </fieldset>
+      <div class="question-title">What do you want to know?</div>
+      <div class="question-box" id="questionBox">
+        <textarea id="askQuestionText" aria-label="Question about this scope" placeholder="What does this flow do? Where is the error state? Suggest clearer copy for this dialog."></textarea>
+        <div class="error" id="askQuestionError" role="alert" style="display:none"></div>
+        <button class="primary" id="askTabBtn" type="button" style="margin-top:6px">Ask</button>
+        <div class="hint">Asking does not change the file.</div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <div id="findingsPanel" role="tabpanel" aria-labelledby="findingsTopTab" style="display:none">
+    <div class="tabs sub-tabs" id="findingsTabs" role="tablist" aria-label="Findings" aria-orientation="horizontal">
+      <button class="tab" id="annotationsTab" data-tab-group="findings" data-tab-name="annotations" type="button" role="tab" aria-selected="true" aria-controls="annotationsTabPanel" tabindex="0">On this page <span class="tab-count" id="annotationsTabCount" style="display:none"></span></button>
+      <button class="tab" id="historyTab" data-tab-group="findings" data-tab-name="history" type="button" role="tab" aria-selected="false" aria-controls="historyPanel" tabindex="-1">History</button>
+    </div>
+
+    <div id="annotationsTabPanel" role="tabpanel" aria-labelledby="annotationsTab">
+      <!-- The review that produced these findings, above the findings it
+           produced. Findings and History are now sibling destinations inside
+           the Findings area, so neither needs a navigation button to undo a
+           panel replacement. -->
+      <div class="reviewcard stack" id="reviewCard" style="display:none">
+        <div class="statusline" id="resultStatus">Review finished</div>
+        <div class="notices" id="resultNotices"></div>
+        <div class="hint" id="historySaveStatus" style="display:none"></div>
+        <div class="stack" id="annotationsReady" style="display:none">
+          <div class="hint" id="annotationsReadyText"></div>
+          <div class="hint" id="annotationsApplyStatus" style="display:none"></div>
+        </div>
+        <details id="reviewSummary" open>
+          <summary>Full review</summary>
+          <div class="resultbox" id="resultBox"></div>
+        </details>
+        <div class="stack" id="postMoreRow" style="display:none">
+          <div class="ann-detail-label">Add lower-priority findings</div>
+          <select id="postMoreLevels" aria-label="Which severity levels to post next"></select>
+          <button id="postMoreBtn">Post these too</button>
+          <div class="hint">Uses the same review. Existing findings update in place.</div>
+          <div class="hint" id="postMoreStatus" style="display:none"></div>
+        </div>
+        <details id="replyRow" style="display:none">
+          <summary>Ask a follow-up</summary>
+          <textarea id="replyText" placeholder="Ask about a finding or the review"></textarea>
+          <button id="replyBtn">Send</button>
+        </details>
+        <button class="linkish" id="newBtn" type="button">Start a new check</button>
+      </div>
+
+      <div class="row spread ann-toolbar">
+        <div>
+          <span class="hint" id="annotationsScopeLine" role="status">—</span>
+        </div>
+        <button class="linkish" id="annotationsRescanBtn" type="button">Refresh</button>
+      </div>
+      <div class="ann-list" id="annotationsList"></div>
+      <div class="hint" id="annotationsListStatus" style="display:none" role="status"></div>
+      <div class="row spread" id="annotationsReviewedRow" style="display:none;margin-top:8px">
+        <span class="hint" id="annotationsReviewedCount"></span>
+        <button class="linkish" id="annotationsReviewedToggle" type="button">Show</button>
+      </div>
+      <div class="ann-list" id="annotationsReviewedList" style="display:none;margin-top:6px"></div>
+      <div class="row spread" id="annotationsResolvedRow" style="display:none;margin-top:8px">
+        <span class="hint" id="annotationsResolvedCount"></span>
+        <button class="linkish" id="annotationsResolvedToggle" type="button">Show</button>
+      </div>
+      <div class="ann-list" id="annotationsResolvedList" style="display:none;margin-top:6px"></div>
+      <div id="annotationsManagement" style="margin-top:14px">
+        <button class="danger" id="deleteAnnotationsListBtn" type="button" style="margin-top:6px;width:100%">Delete all findings on this page</button>
+        <div class="hint">This cannot be undone. Rejecting or resolving a finding keeps a record.</div>
+        <div class="hint" id="deleteAnnotationsStatus" style="display:none"></div>
+      </div>
+    </div>
+
+    <div id="historyPanel" role="tabpanel" aria-labelledby="historyTab" style="display:none">
+      <div class="statusline" style="margin:0">Previous feedback</div>
+      <div class="hint">Saved on this device for the current Figma file.</div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+
+  <div id="settingsPanel" role="tabpanel" aria-labelledby="settingsTopTab" style="display:none">
+    <div class="row spread" style="margin:0 0 10px"><div class="statusline" style="margin:0">Backend settings</div><span class="backend-status" id="connStatus" style="display:none"><span id="connDot" class="dot bad"></span><span id="connText">Disconnected</span></span></div>
+    <div id="settings" class="inner">
+      <div class="field">
+        <div>Backend URL</div>
+        <input type="text" id="backendUrl" placeholder="http://localhost:8787" spellcheck="false">
+        <div class="hint">Where the 🕵️ CritCheck backend runs (<code>backend/ · npm start</code>). If it isn't localhost, its origin must also be in the plugin manifest's <code>networkAccess</code>.</div>
+      </div>
+      <div class="field">
+        <div>Access token <span class="muted">(only if the backend sets AUTH_TOKEN)</span></div>
+        <input type="text" id="authToken" placeholder="optional shared secret" spellcheck="false">
+      </div>
+      <div class="field">
+        <div>Figma OAuth</div>
+        <div class="row"><button id="connectOauthBtn" type="button">Connect Figma OAuth app</button><button id="disconnectOauthBtn" type="button" style="display:none">Disconnect</button></div>
+        <div class="hint" id="oauthStatus">Connect in your system browser. The plugin never receives the client secret or OAuth tokens.</div>
+      </div>
+      <div class="field" id="fileUrlField">
+        <div>This file's link</div>
+        <input type="text" id="fileUrl" placeholder="https://www.figma.com/design/…" spellcheck="false">
+        <div class="hint">Figma didn't expose this file's key to the plugin. Paste the file link once (Share → Copy link) — it's remembered with this file.</div>
+      </div>
+      <button id="testBtn">Test connection</button>
+    </div>
+    </div>
+  </div>
+
+</div>
+<div class="row font-size-control" role="group" aria-label="Text size">
+  <button class="font-size-btn" id="fontSizeDown" type="button" title="Decrease text size" aria-label="Decrease text size">A−</button>
+  <span class="muted" id="fontSizeLabel">100%</span>
+  <button class="font-size-btn" id="fontSizeUp" type="button" title="Increase text size" aria-label="Increase text size">A+</button>
+</div>
+<div class="followup-toast" id="followupToast" role="status" aria-live="polite" style="display:none">
+  <span class="followup-toast-text" id="followupToastText"></span>
+  <button class="linkish" id="followupToastAction" type="button" style="display:none"></button>
+</div>
+<button
+  class="resize-handle"
+  id="resizeHandle"
+  type="button"
+  aria-label="Resize plugin window"
+  title="Drag to resize"
+></button>
+<div class="resize-ghost" id="resizeGhost" aria-hidden="true"></div>
+<div class="action-tooltip" id="findingActionTooltip" role="tooltip" style="display:none"></div>
+
+<script>
+"use strict";
+
+// ---------- window resizing ----------
+// Figma exposes programmatic resizing, so the UI owns the drag affordance and
+// sends the requested dimensions to the plugin main thread.
+var RESIZE_MIN_WIDTH = 420;
+var RESIZE_MIN_HEIGHT = 520;
+var RESIZE_MAX_WIDTH = 1400;
+var RESIZE_MAX_HEIGHT = 1400;
+var resizeState = null;
+var pendingResize = null;
+var resizeFrame = null;
+
+function clampWindowSize(width, height) {
+  return {
+    width: Math.max(RESIZE_MIN_WIDTH, Math.min(RESIZE_MAX_WIDTH, Math.round(width))),
+    height: Math.max(RESIZE_MIN_HEIGHT, Math.min(RESIZE_MAX_HEIGHT, Math.round(height))),
+  };
+}
+
+function queueWindowResize(width, height) {
+  pendingResize = clampWindowSize(width, height);
+  if (resizeFrame !== null) return;
+  resizeFrame = window.requestAnimationFrame(function () {
+    resizeFrame = null;
+    if (!pendingResize) return;
+    var next = pendingResize;
+    pendingResize = null;
+    post({ type: "resize", width: next.width, height: next.height });
+  });
+}
+
+function updateResizeGhost(width, height) {
+  var ghost = document.getElementById("resizeGhost");
+  if (!ghost) return;
+  var size = clampWindowSize(width, height);
+  ghost.style.width = size.width + "px";
+  ghost.style.height = size.height + "px";
+}
+
+function finishWindowResize(event) {
+  if (!resizeState || (event && event.pointerId !== resizeState.pointerId)) return;
+  var current = resizeState;
+  if (event && typeof event.clientX === "number" && typeof event.clientY === "number") {
+    var size = clampWindowSize(
+      current.startWidth + event.clientX - current.startX,
+      current.startHeight + event.clientY - current.startY,
+    );
+    // Bypass the rAF queue on release: send the exact final size immediately
+    // so the real window snaps to match the ghost outline with no lag.
+    pendingResize = null;
+    if (resizeFrame !== null) {
+      window.cancelAnimationFrame(resizeFrame);
+      resizeFrame = null;
+    }
+    post({ type: "resize", width: size.width, height: size.height });
+  }
+  resizeState = null;
+  document.body.classList.remove("is-resizing");
+}
+
+function installWindowResizer() {
+  var handle = document.getElementById("resizeHandle");
+  if (!handle) return;
+
+  handle.addEventListener("pointerdown", function (event) {
+    if (event.button !== undefined && event.button !== 0) return;
+    event.preventDefault();
+    resizeState = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startWidth: window.innerWidth,
+      startHeight: window.innerHeight,
+    };
+    updateResizeGhost(window.innerWidth, window.innerHeight);
+    document.body.classList.add("is-resizing");
+    if (handle.setPointerCapture) handle.setPointerCapture(event.pointerId);
+  });
+
+  handle.addEventListener("pointermove", function (event) {
+    if (!resizeState || event.pointerId !== resizeState.pointerId) return;
+    event.preventDefault();
+    var width = resizeState.startWidth + event.clientX - resizeState.startX;
+    var height = resizeState.startHeight + event.clientY - resizeState.startY;
+    // Ghost tracks the pointer instantly (cheap, synchronous CSS) every
+    // event; the real window resize is rAF-throttled below since each call
+    // is an async round trip through the plugin main thread and can't keep
+    // up with pointermove's rate without visibly stalling.
+    updateResizeGhost(width, height);
+    queueWindowResize(width, height);
+  });
+
+  handle.addEventListener("pointerup", finishWindowResize);
+  handle.addEventListener("pointercancel", finishWindowResize);
+  handle.addEventListener("lostpointercapture", finishWindowResize);
+  window.addEventListener("blur", function () { finishWindowResize(); });
+
+  // Keyboard alternative for users who cannot drag the handle.
+  handle.addEventListener("keydown", function (event) {
+    var step = event.shiftKey ? 50 : 10;
+    var width = window.innerWidth;
+    var height = window.innerHeight;
+    if (event.key === "ArrowRight") width += step;
+    else if (event.key === "ArrowLeft") width -= step;
+    else if (event.key === "ArrowDown") height += step;
+    else if (event.key === "ArrowUp") height -= step;
+    else return;
+    event.preventDefault();
+    queueWindowResize(width, height);
+  });
+}
+
+installWindowResizer();
+
+// ---------- text size ----------
+// Scales the whole UI via CSS zoom (supported in Figma's Chromium-based
+// plugin webview) instead of rewriting every px value in this stylesheet to
+// rem. Persisted alongside the other backend settings.
+var FONT_SCALE_MIN = 0.85;
+var FONT_SCALE_MAX = 1.5;
+var FONT_SCALE_STEP = 0.1;
+var FONT_SCALE_DEFAULT = 1;
+
+function clampFontScale(scale) {
+  return Math.max(FONT_SCALE_MIN, Math.min(FONT_SCALE_MAX, Math.round(scale * 100) / 100));
+}
+function applyFontScale(scale) {
+  scale = clampFontScale(scale || FONT_SCALE_DEFAULT);
+  state.settings.fontScale = scale;
+  document.querySelector(".wrap").style.zoom = scale;
+  $("fontSizeLabel").textContent = Math.round(scale * 100) + "%";
+  $("fontSizeDown").disabled = scale <= FONT_SCALE_MIN;
+  $("fontSizeUp").disabled = scale >= FONT_SCALE_MAX;
+}
+function nudgeFontScale(delta) {
+  applyFontScale((state.settings.fontScale || FONT_SCALE_DEFAULT) + delta);
+  saveSettings();
+}
+
+// ---------- state ----------
+var state = {
+  fileKey: null, fileUrl: "", fileName: "", pageId: "", pageName: "", editorType: null,
+  selection: [],
+  settings: { backendUrl: "http://localhost:8787", authToken: "", installId: "" },
+  eventsEnabled: false, // set from /health; usage events are opt-in on the backend
+};
+// `events` accumulates the run's trace locally: the backend sends only what is
+// new since `cursor`, so a whole 25-minute run stays readable without reshipping
+// it on every 5-second poll.
+var poll = {
+  jobId: null, timer: null, ticker: null, startedAt: null, misses: 0,
+  cancelRequested: false, scopeCheckedKey: null, fileIdentity: null,
+  events: [], cursor: 0, dropped: 0,
+};
+var readyAnnotations = [];
+var annotationsApplyInFlight = false;
+var hasReceivedInitialState = false;
+
+// Bump on every UI change — shown in the header so "which code am I running"
+// is never a guess (dev copies reload on launch; published copies are frozen).
+var UI_BUILD = "oct13.reject-resolved";
+
+var $ = function (id) { return document.getElementById(id); };
+function post(msg) { parent.postMessage({ pluginMessage: msg }, "*"); }
+$("uiBuild").textContent = UI_BUILD;
+
+var MODE_LABELS = {
+  ask_about_this_file: "Ask about this file",
+  flow_hierarchy_check: "Flow & hierarchy check",
+  simplify: "Simplify",
+  copy_check: "Copy check",
+  state_check: "State check",
+  pre_handoff_audit: "Pre-handoff audit",
+  custom_check: "Custom check",
+};
+var PRE_HANDOFF_AUDIT_MODE = "pre_handoff_audit";
+var CUSTOM_CHECK_MODE = "custom_check";
+var BUILT_IN_FOCUSED_MODES = ["copy_check", "flow_hierarchy_check", "simplify", "state_check"];
+// The exact strings the Review options select sends, in ascending order. The
+// escalation reply reuses them verbatim: `levels` reaches the skill as the
+// prose line "Requested severity levels: <value>." (backend/modes.mjs), so
+// inventing new wording here would ask for something it doesn't recognise.
+var LEVEL_LADDER = [
+  "Blockers only",
+  "Blockers and High-Priority",
+  "Blockers, High-Priority and Medium-Priority",
+  "all four levels including nitpicks",
+];
+var LEVEL_LABELS = {
+  "Blockers only": "Blockers only",
+  "Blockers and High-Priority": "Blockers + high priority",
+  "Blockers, High-Priority and Medium-Priority": "Blockers + high + low priority",
+  "all four levels including nitpicks": "Everything, including nitpicks",
+};
+// The backend still receives explicit severity names, while the UI lets users
+// select each category independently instead of forcing a cumulative dropdown.
+var SEVERITY_OPTIONS = [
+  { value: "blocker", label: "Blockers", request: "Blockers" },
+  { value: "high", label: "High-priority", request: "High-Priority" },
+  { value: "medium", label: "Low-priority", request: "Medium-Priority" },
+  { value: "nitpick", label: "Nitpicks", request: "Nitpicks" },
+];
+var MAX_FOCUSED_MODE_COUNT = 3;
+var thread = { id: null, kind: "review", mode: null, modes: [], levels: null, messages: [] };
+var reviewHistory = [];
+var lastSavedJob = null;
+function newConversationId() {
+  return "conversation-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+}
+function normaliseThread(value) {
+  var candidate = value && typeof value === "object" ? value : {};
+  var modes = normaliseModes(candidate.modes, candidate.mode);
+  return {
+    id: candidate.id || newConversationId(),
+    kind: candidate.kind || "review",
+    // What was already asked for, so "post the rest" can offer only what is
+    // actually left rather than re-requesting the same levels.
+    levels: candidate.levels || null,
+    // `mode` is retained for old saved conversations. New review threads use
+    // the canonical `modes` array, while Ask remains a one-item mode.
+    mode: modes.length === 1 ? modes[0] : null,
+    modes: modes,
+    messages: Array.isArray(candidate.messages) ? candidate.messages : [],
+  };
+}
+// Saved history and last-job entries predate the 2026-07-28 rename, so map the
+// old value forward instead of letting those entries fall back to "CritCheck".
+var LEGACY_MODES = {
+  ux_review: "flow_hierarchy_check",
+  figma_qa: "ask_about_this_file",
+};
+function normaliseModes(value, fallbackMode) {
+  var raw = Array.isArray(value) ? value : (value ? [value] : (fallbackMode ? [fallbackMode] : []));
+  var seen = {};
+  return raw.map(function (mode) {
+    return LEGACY_MODES[mode] || mode;
+  }).filter(function (mode) {
+    return typeof mode === "string" && MODE_LABELS[mode] && !seen[mode] && (seen[mode] = true);
+  });
+}
+function modeLabel(mode) { return MODE_LABELS[mode] || "CritCheck"; }
+function focusedModeInputs() {
+  return [].filter.call(document.querySelectorAll('input[name=modes]'), function (input) {
+    return input.value !== PRE_HANDOFF_AUDIT_MODE;
+  });
+}
+function selectedFocusedModes() {
+  return normaliseModes(focusedModeInputs().filter(function (input) {
+    return input.checked;
+  }).map(function (input) { return input.value; }));
+}
+function selectedModes() {
+  var audit = document.querySelector('input[name=modes][value="' + PRE_HANDOFF_AUDIT_MODE + '"]');
+  if (audit && audit.checked) return [PRE_HANDOFF_AUDIT_MODE];
+  return selectedFocusedModes();
+}
+function hasAllBuiltInChecks(modes) {
+  return BUILT_IN_FOCUSED_MODES.every(function (mode) { return modes.includes(mode); });
+}
+function modeLabels(modes, fallbackMode) {
+  var active = normaliseModes(modes, fallbackMode);
+  if (!active.length) return "CritCheck";
+  if (active.length === 1) return modeLabel(active[0]);
+  if (active.length === 2) return modeLabel(active[0]) + " + " + modeLabel(active[1]);
+  return active.length + " checks";
+}
+function runLabel(modes) {
+  var active = normaliseModes(modes);
+  return active.length > 1 ? "Run " + active.length + " checks" : "Run " + modeLabels(active);
+}
+function selectedSeverityOptions() {
+  var checked = {};
+  [].forEach.call(document.querySelectorAll('input[name=severity]:checked'), function (input) {
+    checked[input.value] = true;
+  });
+  return SEVERITY_OPTIONS.filter(function (option) { return checked[option.value]; });
+}
+function selectedSeverityLevels() {
+  var selected = selectedSeverityOptions();
+  if (!selected.length) throw new Error("Select at least one finding priority.");
+  return selected.map(function (option) { return option.request; }).join(", ");
+}
+function renderMode() {
+  var active = selectedModes();
+  var custom = active.includes(CUSTOM_CHECK_MODE);
+  $("customCheckOptions").style.display = custom ? "" : "none";
+  $("customCheckPrompt").required = custom;
+  $("customCheckMode").setAttribute("aria-expanded", custom ? "true" : "false");
+  var severity = selectedSeverityOptions();
+  var runActive = $("runBanner").style.display !== "none";
+  if (poll.cancelRequested) {
+    $("runBtn").textContent = "Canceling previous check…";
+  } else if (runActive) {
+    $("runBtn").textContent = "Check already running";
+  } else if (!severity.length) {
+    $("runBtn").textContent = "Choose finding priorities";
+  } else {
+    $("runBtn").textContent = active.length ? runLabel(active) : "Choose a check";
+  }
+  $("runBtn").disabled = !active.length || !severity.length || runActive || poll.cancelRequested;
+}
+function applySelectedModes(modes, allowEmpty) {
+  var requested = normaliseModes(modes).filter(function (mode) { return mode !== "ask_about_this_file"; });
+  var useAudit = requested.includes(PRE_HANDOFF_AUDIT_MODE) ||
+    (!requested.includes(CUSTOM_CHECK_MODE) && hasAllBuiltInChecks(requested));
+  var next = useAudit
+    ? [PRE_HANDOFF_AUDIT_MODE]
+    : requested.slice(0, MAX_FOCUSED_MODE_COUNT);
+  if (!next.length && !allowEmpty) next = ["flow_hierarchy_check"];
+  [].forEach.call(document.querySelectorAll('input[name=modes]'), function (input) {
+    input.checked = useAudit ? input.value !== CUSTOM_CHECK_MODE : next.includes(input.value);
+  });
+}
+function setModeSelectionError(message) {
+  var box = $("formError");
+  if (message) {
+    box.dataset.source = "mode-selection";
+    box.textContent = message;
+    box.style.display = "block";
+  } else if (box.dataset.source === "mode-selection") {
+    delete box.dataset.source;
+    box.textContent = "";
+    box.style.display = "none";
+  }
+}
+function changeModeSelection(input) {
+  var error = "";
+  if (input.value === PRE_HANDOFF_AUDIT_MODE) {
+    var focused = selectedFocusedModes();
+    if (input.checked || hasAllBuiltInChecks(focused)) {
+      // The audit is a preset for all four checks, but remains the only mode
+      // sent to the backend so its exclusive request contract is preserved.
+      applySelectedModes([PRE_HANDOFF_AUDIT_MODE]);
+    } else {
+      applySelectedModes(focused, true);
+    }
+  } else {
+    var audit = document.querySelector('input[name=modes][value="' + PRE_HANDOFF_AUDIT_MODE + '"]');
+    if (audit && audit.checked && input.value === CUSTOM_CHECK_MODE && input.checked) {
+      applySelectedModes([CUSTOM_CHECK_MODE]);
+    } else if (audit && audit.checked) {
+      audit.checked = false;
+    }
+    var active = selectedFocusedModes();
+    if (!active.includes(CUSTOM_CHECK_MODE) && hasAllBuiltInChecks(active)) {
+      // Selecting the fourth built-in check means the user wants the complete
+      // audit, including its readiness verdict.
+      applySelectedModes([PRE_HANDOFF_AUDIT_MODE]);
+    } else if (active.length > MAX_FOCUSED_MODE_COUNT) {
+      input.checked = false;
+      error = "Select fewer checks to continue.";
+    }
+  }
+  renderMode();
+  saveSettings();
+  setModeSelectionError(error);
+}
+function jobModes(job) {
+  return normaliseModes(job && job.modes, job && job.mode);
+}
+function renderReviewOptionsSummary() {
+  var selected = selectedSeverityOptions();
+  var prioritySummary = selected.length === SEVERITY_OPTIONS.length
+    ? "All priorities"
+    : selected.length
+      ? selected.map(function (option) { return option.label; }).join(" + ")
+      : "No priorities selected";
+  var parts = [prioritySummary];
+  if ($("prd").value.trim()) parts.push("PRD added");
+  $("reviewOptionsSummary").textContent = parts.join(" · ");
+}
+
+// Surface runtime errors in the UI — a silent failure here looks like a
+// plugin that "just doesn't load".
+window.addEventListener("error", function (e) {
+  var box = $("formError");
+  if (box) { box.textContent = "Plugin error: " + e.message; box.style.display = "block"; }
+});
+
+// ---------- backend calls ----------
+function api(path, opts) {
+  opts = opts || {};
+  var base = (state.settings.backendUrl || "").replace(/\/+$/, "");
+  if (!base) return Promise.reject(new Error("Set the backend URL in settings."));
+  var headers = { "content-type": "application/json" };
+  if (state.settings.authToken) headers["x-auth-token"] = state.settings.authToken;
+  return fetch(base + path, {
+    method: opts.method || "GET",
+    headers: headers,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+    signal: AbortSignal.timeout(opts.timeoutMs || 15000),
+  }).then(function (res) {
+    return res.json().catch(function () { return {}; }).then(function (data) {
+      if (!res.ok) {
+        var err = new Error(data.error || (res.status + " " + res.statusText));
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    });
+  });
+}
+
+function checkHealth() {
+  setConn(null, "Checking…");
+  return api("/health").then(function (h) {
+    var missing = [];
+    if (h.hasKeys && h.provider === "openai" && !h.hasKeys.openai) missing.push("OPENAI_API_KEY");
+    else if (h.hasKeys && h.provider !== "openai" && !h.hasKeys.anthropic) missing.push("ANTHROPIC_API_KEY");
+    if (h.provider === "openai" && h.providerConfig && !h.providerConfig.budgetPricingConfigured) missing.push("OpenAI model token prices");
+    if (h.hasKeys && !h.hasKeys.oauth) missing.push("Figma OAuth app settings");
+    renderOAuthStatus(h.oauth || null);
+    state.eventsEnabled = !!(h.events && h.events.enabled);
+    if (missing.length) {
+      setConn(false, "Disconnected · backend missing " + missing.join(" + "));
+      showPanel("settings");
+    } else if (!h.oauth || !h.oauth.connected) {
+      setConn(oauthRefresh.active ? null : false,
+        oauthRefresh.active ? "Waiting for Figma OAuth…" : "Disconnected · connect Figma OAuth");
+      showPanel("settings");
+    } else {
+      setConn(true, "Ready");
+      // Keep setup visible when the plugin still needs a per-file Figma link.
+      if (!(state.fileKey || state.fileUrl)) showPanel("settings");
+    }
+  }).catch(function (e) {
+    setConn(false, "Disconnected · " + (e.status === 401 ? "wrong access token" : "backend unreachable"));
+    showPanel("settings");
+  });
+}
+
+function renderOAuthStatus(oauth) {
+  var text = "Connect in your system browser. The plugin never receives the client secret or OAuth tokens.";
+  if (oauth && !oauth.configured) text = "Set the Figma OAuth client variables in the backend .env first.";
+  else if (oauth && oauth.connected) text = "Connected to Figma OAuth." + (oauth.expiresSoon ? " Token refresh is due soon." : "");
+  else if (oauthRefresh.active) text = "Waiting for Figma authorization… Connection will refresh automatically.";
+  $("oauthStatus").textContent = text;
+  $("connectOauthBtn").disabled = !!(oauth && !oauth.configured);
+  $("disconnectOauthBtn").style.display = oauth && oauth.connected ? "" : "none";
+}
+
+var oauthRefresh = { active: false, generation: 0, timer: null };
+function stopOauthRefresh() {
+  oauthRefresh.active = false;
+  oauthRefresh.generation += 1;
+  if (oauthRefresh.timer) clearTimeout(oauthRefresh.timer);
+  oauthRefresh.timer = null;
+}
+
+function waitForFigmaOAuth() {
+  stopOauthRefresh();
+  oauthRefresh.active = true;
+  var generation = oauthRefresh.generation;
+  var deadline = Date.now() + 5 * 60 * 1000;
+  function poll() {
+    if (generation !== oauthRefresh.generation) return;
+    return api("/oauth/figma/status", { timeoutMs: 8000 }).then(function (status) {
+      if (generation !== oauthRefresh.generation) return;
+      if (status.connected) {
+        stopOauthRefresh();
+        return checkHealth();
+      }
+      scheduleNext(3000);
+    }).catch(function () {
+      if (generation !== oauthRefresh.generation) return;
+      scheduleNext(5000);
+    });
+  }
+  function scheduleNext(delay) {
+    if (Date.now() >= deadline) {
+      stopOauthRefresh();
+      $("oauthStatus").textContent = "Still waiting for Figma authorization. Choose Connect to retry, or Test connection if you already finished.";
+      return;
+    }
+    oauthRefresh.timer = setTimeout(poll, delay);
+  }
+  oauthRefresh.timer = setTimeout(poll, 1500);
+}
+
+function connectFigmaOAuth() {
+  saveSettings();
+  stopOauthRefresh();
+  $("connectOauthBtn").disabled = true;
+  $("oauthStatus").textContent = "Opening Figma OAuth in your system browser…";
+  return api("/oauth/figma/start").then(function (data) {
+    if (!data.authorizationUrl) throw new Error("The backend did not return an OAuth authorization URL.");
+    try { window.open(data.authorizationUrl, "_blank", "noopener"); } catch (error) { /* use visible link */ }
+    $("oauthStatus").textContent = "Finish the Figma OAuth approval in your browser. Connection will refresh automatically. ";
+    var fallback = document.createElement("a");
+    fallback.href = data.authorizationUrl;
+    fallback.target = "_blank";
+    fallback.rel = "noopener noreferrer";
+    fallback.textContent = "Open authorization link";
+    $("oauthStatus").appendChild(fallback);
+    setConn(null, "Waiting for Figma OAuth…");
+    waitForFigmaOAuth();
+  }).catch(function (e) {
+    $("oauthStatus").textContent = "Couldn't start Figma OAuth: " + e.message;
+  }).finally(function () { $("connectOauthBtn").disabled = false; });
+}
+
+function disconnectFigmaOAuth() {
+  stopOauthRefresh();
+  $("disconnectOauthBtn").disabled = true;
+  return api("/oauth/figma/disconnect", { method: "POST" }).then(function () {
+    renderOAuthStatus({ configured: true, connected: false });
+    checkHealth();
+  }).catch(function (e) {
+    $("oauthStatus").textContent = "Couldn't disconnect Figma OAuth: " + e.message;
+  }).finally(function () { $("disconnectOauthBtn").disabled = false; });
+}
+
+function setConn(ok, text) {
+  $("connDot").className = "dot" + (ok === true ? " ok" : ok === false ? " bad" : "");
+  $("connText").textContent = text;
+  $("connStatus").style.display = ok === false ? "inline-flex" : "none";
+}
+
+// ---------- building the request ----------
+// Headless runs must never hit one of the skill's interactive stops, so scope
+// and levels are ALWAYS sent explicitly (an unambiguous user-stated area makes
+// the skill's Step-0b confirmation one-shot).
+function buildFigmaUrl() {
+  var figmaUrl;
+  var pageParam = state.pageId.replace(/:/g, "-");
+  if (state.fileKey) {
+    figmaUrl = "https://www.figma.com/design/" + state.fileKey + "/" +
+      encodeURIComponent((state.fileName || "file").replace(/\s+/g, "-")) +
+      "?node-id=" + pageParam;
+  } else {
+    var raw = (state.fileUrl || "").trim();
+    if (!/figma\.com\/(design|file|proto|board)\//.test(raw)) {
+      throw new Error("Paste this file's link in Backend settings (Figma didn't expose the file key to the plugin).");
+    }
+    var u = new URL(raw);
+    u.searchParams.set("node-id", pageParam); // anchor to the page the user is on
+    figmaUrl = u.toString();
+  }
+  return figmaUrl;
+}
+
+function selectedScope(source) {
+  return document.querySelector(source === "ask" ? 'input[name=askScope]:checked' : 'input[name=scope]:checked').value;
+}
+
+function buildArea(source) {
+  var scope = selectedScope(source);
+  var area;
+  if (scope === "page") {
+    area = 'the whole page "' + state.pageName + '"';
+  } else if (scope === "selection") {
+    if (!state.selection.length) throw new Error("Nothing is selected on the canvas.");
+    // Name the parent section when every pick shares one: "5 frames in section
+    // X" tells the review it is NOT reviewing the rest of that section.
+    var section = selectionSection();
+    var names = state.selection.map(function (s) { return '"' + s.name + '"'; }).join(", ");
+    area = "only " + (state.selection.length === 1 ? "this " : "these " + state.selection.length + " ") +
+      selectionNoun() +
+      (section ? ' in section "' + section + '"' : "") +
+      ' on page "' + state.pageName + '": ' + names +
+      (section ? " — the rest of that section is out of scope" : "");
+  } else {
+    var text = $(source === "ask" ? "askCustomArea" : "customArea").value.trim();
+    if (!text) throw new Error("Describe the area to use.");
+    area = text + ' (on page "' + state.pageName + '")';
+  }
+  return area;
+}
+
+function buildRequest() {
+  var figmaUrl = buildFigmaUrl();
+  var scope = selectedScope();
+  var area = buildArea();
+  var modes = selectedModes();
+  if (!modes.length) throw new Error("Choose at least one check.");
+
+  var body = {
+    modes: modes,
+    figmaUrl: figmaUrl,
+    area: area,
+    levels: selectedSeverityLevels(),
+  };
+
+  // Names are useful to the reviewer, but IDs are authoritative for scope.
+  // Duplicate frame names are common in Figma files, so never make the
+  // backend infer the selected nodes from prose alone.
+  if (scope === "page" && state.pageSections && state.pageSections.length) {
+    // Whole-page reviews include sections and standalone design containers.
+    // The backend still treats this as one review and consolidates the result.
+    body.scopeNodeIds = state.pageSections.map(function (item) { return item.id; });
+    body.scopeStrategy = "page_sections";
+    // Sizes let the backend split the page into batches by frames, not by
+    // containers: one section can hold dozens of frames.
+    var frameCounts = {};
+    state.pageSections.forEach(function (item) {
+      if (item.frames > 0) frameCounts[item.id] = item.frames;
+    });
+    if (Object.keys(frameCounts).length) body.scopeFrameCounts = frameCounts;
+  } else if (scope === "selection") {
+    body.scopeNodeIds = state.selection.map(function (item) { return item.id; });
+  }
+
+  var prd = $("prd").value.trim();
+  if (prd) body.prd = prd;
+  if (modes.includes(CUSTOM_CHECK_MODE)) {
+    var customCheckPrompt = $("customCheckPrompt").value.trim();
+    if (!customCheckPrompt) throw new Error("Describe what you want your custom check to review.");
+    body.customCheckPrompt = customCheckPrompt;
+  }
+  var additionalInstructions = $("additionalInstructions").value.trim();
+  if (additionalInstructions) body.additionalInstructions = additionalInstructions;
+  return body;
+}
+
+// ---------- persistent conversation ----------
+function resetThread(kind, modes, levels) {
+  var active = normaliseModes(modes);
+  thread = normaliseThread({
+    kind: kind,
+    mode: active.length === 1 ? active[0] : null,
+    modes: active,
+    levels: levels || null,
+    messages: [],
+  });
+}
+
+function appendThread(role, value, jobId) {
+  var exists = thread.messages.some(function (message) {
+    return message.role === role && message.jobId === jobId;
+  });
+  if (!exists) thread.messages.push({ role: role, text: String(value || ""), jobId: jobId });
+}
+
+function reviewFileKey(record) {
+  if (!record) return null;
+  if (record.fileKey) return String(record.fileKey);
+  var path = String(record.fileUrl || "").split(/[?#]/)[0];
+  var file = path.match(/^https:\/\/(?:www\.)?figma\.com\/(?:design|file|proto|board)\/([A-Za-z0-9_-]+)(?:\/|$)/i);
+  if (!file) return null;
+  var branch = path.match(/\/branch\/([A-Za-z0-9_-]+)(?:\/|$)/);
+  return branch ? branch[1] : file[1];
+}
+
+function jobBelongsToCurrentFile(job) {
+  var current = reviewFileKey(state);
+  return Boolean(current && current === reviewFileKey(job));
+}
+
+function saveCurrentJob(jobId, modes, mode, pendingAnnotations) {
+  var active = normaliseModes(modes, mode || thread.mode);
+  if (!active.length) active = normaliseModes(thread.modes, thread.mode);
+  var identity = poll.jobId === jobId && poll.fileIdentity ? poll.fileIdentity
+    : lastSavedJob && lastSavedJob.jobId === jobId ? lastSavedJob : state;
+  var job = {
+    jobId: jobId || null,
+    mode: active.length === 1 ? active[0] : null,
+    modes: active,
+    backendUrl: state.settings.backendUrl,
+    fileKey: reviewFileKey(identity),
+    fileUrl: identity.fileUrl,
+    fileName: identity.fileName,
+    pageName: identity.pageName,
+    pendingAnnotations: Array.isArray(pendingAnnotations) ? pendingAnnotations : readyAnnotations,
+    savedAt: Date.now(),
+    thread: thread,
+  };
+  lastSavedJob = job;
+  post({
+    type: "save-last-job",
+    job: job,
+  });
+}
+
+function pendingAnnotationList(items) {
+  return (Array.isArray(items) ? items : []).filter(function (item) {
+    return item && typeof item.finding_id === "string" && typeof item.node_id === "string" &&
+      typeof item.message === "string" && typeof item.severity === "string" && typeof item.category === "string";
+  });
+}
+
+function renderPendingAnnotations(items) {
+  readyAnnotations = pendingAnnotationList(items);
+  var box = $("annotationsReady");
+  var count = readyAnnotations.length;
+  box.style.display = count ? "" : "none";
+  $("annotationsApplyStatus").style.display = "none";
+  if (!count) return;
+  $("annotationsReadyText").textContent = count + " finding" + (count === 1 ? " is" : "s are") +
+    " ready to add to this Figma file.";
+}
+
+function applyPendingAnnotations() {
+  if (!readyAnnotations.length || annotationsApplyInFlight) return;
+  var identity = poll.fileIdentity || lastSavedJob;
+  if (!jobBelongsToCurrentFile(identity)) {
+    $("annotationsApplyStatus").style.display = "";
+    $("annotationsApplyStatus").textContent = "This review belongs to a different Figma file. Open that file to add its findings.";
+    return;
+  }
+  annotationsApplyInFlight = true;
+  $("annotationsApplyStatus").style.display = "";
+  $("annotationsApplyStatus").textContent = "Adding findings to this file…";
+  var sourceJobId = poll.jobId || (lastSavedJob && lastSavedJob.jobId) || null;
+  applyingJobId = sourceJobId;
+  // The main thread persists this provenance during apply. Mirror it now so
+  // the refreshed list groups a just-finished review correctly without
+  // requiring the plugin to be closed and reopened first.
+  readyAnnotations.forEach(function (item) {
+    annState.index[item.finding_id] = {
+      job_id: sourceJobId,
+      category: item.category || null,
+      // Without it, a Reject clicked before the refreshed list arrives would
+      // fall back to a legacy key instead of the issue's real one.
+      issue_key: item.issue_key || null,
+      severity: item.severity || null,
+      at: Date.now(),
+    };
+  });
+  post({
+    type: "apply-annotations",
+    fileKey: reviewFileKey(identity),
+    annotations: readyAnnotations,
+    // Recorded against each finding so a later follow-up question can resume
+    // the review that raised it.
+    jobId: sourceJobId,
+  });
+}
+
+var applyingJobId = null; // the run whose findings the current apply posts
+
+function renderApplyResult(result) {
+  annotationsApplyInFlight = false;
+  var applied = Number(result && result.applied || 0);
+  var suppressed = Number(result && result.suppressed || 0);
+  var updated = Number(result && result.updated || 0);
+  var reanchored = Array.isArray(result && result.reanchored) ? result.reanchored : [];
+  var failed = Array.isArray(result && result.failed) ? result.failed : [];
+  if (applyingJobId) {
+    sendRunEventOnce("posted:" + applyingJobId, "findings_posted", {
+      review_id: applyingJobId,
+      status: failed.length ? (applied ? "partial" : "failed") : "ok",
+    }, {
+      posted: applied - updated,
+      updated: updated,
+      held_back: suppressed,
+      moved_to_container: reanchored.length,
+      failed: failed.length,
+    });
+    applyingJobId = null;
+  }
+  var text = applied + " finding" + (applied === 1 ? "" : "s") + " added";
+  if (updated) text += " (" + updated + " updated)";
+  if (reanchored.length) text += ". " + reanchored.length + " applied to a containing node";
+  if (suppressed) text += ". " + suppressed + " held back because you already rejected or resolved " + (suppressed === 1 ? "it" : "them");
+  if (failed.length) text += ". " + failed.length + " couldn't be applied";
+  $("annotationsApplyStatus").textContent = text + ".";
+  $("annotationsApplyStatus").style.display = "";
+  if (!failed.length) {
+    readyAnnotations = [];
+    $("annotationsReady").style.display = "none";
+  }
+  if (lastSavedJob) saveCurrentJob(lastSavedJob.jobId, lastSavedJob.modes, lastSavedJob.mode, readyAnnotations);
+}
+
+function escapeHtml(value) {
+  return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function renderConversation(targetId, messages) {
+  var box = $(targetId || "resultBox");
+  var list = messages || thread.messages;
+  if (!list.length) {
+    box.textContent = "No conversation messages were saved.";
+    return;
+  }
+  box.innerHTML = list.map(function (message) {
+    var who = message.role === "user" ? "You" : "🕵️ CritCheck";
+    var content = message.role === "user"
+      ? '<div class="thread-user">' + escapeHtml(message.text) + "</div>"
+      : renderMarkdown(message.text);
+    return '<div class="thread-message"><div class="thread-role">' + who + "</div>" +
+      '<div class="thread-content">' + content + "</div></div>";
+  }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+var followupToastTimer = null;
+
+function hideFollowupToast() {
+  clearTimeout(followupToastTimer);
+  $("followupToast").style.display = "none";
+}
+
+function showFollowupToast(text, actionText, action, kind, duration) {
+  clearTimeout(followupToastTimer);
+  var toast = $("followupToast");
+  toast.className = "followup-toast" + (kind === "done" ? " is-done" : kind === "error" ? " is-error" : "");
+  $("followupToastText").textContent = text;
+  var button = $("followupToastAction");
+  button.textContent = actionText || "";
+  button.style.display = actionText ? "" : "none";
+  button.setAttribute("aria-label", actionText || "");
+  button.onclick = action || null;
+  toast.style.display = "flex";
+  followupToastTimer = setTimeout(hideFollowupToast, duration || (actionText ? 5000 : 3000));
+}
+
+function jumpToFollowupAnswer() {
+  hideFollowupToast();
+  showPanel("form");
+  showFormTab("annotations");
+  $("reviewCard").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function showSavedConversation(status, tabName, savedThread) {
+  var activeRun = !!poll.jobId && $("runBanner").style.display !== "none";
+  showPanel("form");
+  if (!activeRun) showRunBanner(false);
+  showReviewCard(status || modeLabels(thread.modes, thread.mode) + " conversation", savedThread && savedThread.messages);
+  showFormTab(tabName || "annotations");
+}
+
+function showReviewCard(status, messages) {
+  $("reviewCard").style.display = "block";
+  $("resultStatus").textContent = status;
+  // The review summary is the answer users came for. Keep it open whenever a
+  // completed conversation is shown; the user can still collapse it manually.
+  $("reviewSummary").open = true;
+  renderConversation("resultBox", messages);
+  renderAnnotationsCount();
+}
+
+function historyBelongsToCurrentFile(entry) {
+  if (!entry || typeof entry !== "object") return false;
+  if (state.fileKey && entry.fileKey && state.fileKey === entry.fileKey) return true;
+  if (state.fileUrl && entry.fileUrl && state.fileUrl === entry.fileUrl) return true;
+  return !!state.fileName && entry.fileName === state.fileName;
+}
+
+function lastJobHistoryEntry() {
+  var job = lastSavedJob;
+  if (!job || !job.thread || !Array.isArray(job.thread.messages)) return null;
+  if (!job.thread.messages.some(function (message) { return message.role === "assistant"; })) return null;
+  return {
+    id: job.thread.id || ("last-job-" + (job.jobId || "saved")),
+    mode: job.mode || job.thread.mode || null,
+    modes: normaliseModes(job.modes || job.thread.modes, job.mode || job.thread.mode),
+    fileKey: job.fileKey || null,
+    fileUrl: job.fileUrl || null,
+    fileName: job.fileName || null,
+    pageName: job.pageName || null,
+    updatedAt: job.savedAt || null,
+    thread: job.thread,
+  };
+}
+
+function savedHistory() {
+  var entries = reviewHistory.filter(historyBelongsToCurrentFile);
+  var latest = lastJobHistoryEntry();
+  if (latest && historyBelongsToCurrentFile(latest) && !entries.some(function (entry) { return entry.id === latest.id; })) {
+    entries.unshift(latest);
+  }
+  return entries;
+}
+
+function historyPreview(entry) {
+  var messages = entry.thread && Array.isArray(entry.thread.messages) ? entry.thread.messages : [];
+  var message = messages.find(function (item) { return item.role === "assistant"; }) || messages[0];
+  return message && message.text ? String(message.text).replace(/\s+/g, " ") : "No feedback returned";
+}
+
+function historyTimestamp(timestamp) {
+  if (!timestamp) return "Saved review";
+  var date = new Date(timestamp);
+  return isNaN(date.getTime()) ? "Saved review" : date.toLocaleString();
+}
+
+function renderHistory() {
+  var box = $("historyList");
+  var entries = savedHistory();
+  box.innerHTML = "";
+  if (!entries.length) {
+    box.textContent = "No saved feedback for this Figma file yet.";
+    return;
+  }
+  entries.forEach(function (entry) {
+    var button = document.createElement("button");
+    button.className = "history-item";
+    button.type = "button";
+    var title = document.createElement("span");
+    title.className = "history-item-title";
+    title.textContent = modeLabels(entry.modes, entry.mode) + (entry.pageName ? " · " + entry.pageName : "");
+    var meta = document.createElement("span");
+    meta.className = "history-item-meta";
+    meta.textContent = "Run · " + historyTimestamp(entry.updatedAt || entry.completedAt);
+    var preview = document.createElement("span");
+    preview.className = "history-item-preview";
+    preview.textContent = historyPreview(entry);
+    button.appendChild(title);
+    button.appendChild(meta);
+    button.appendChild(preview);
+    button.onclick = function () { openHistoryEntry(entry.id); };
+    box.appendChild(button);
+  });
+}
+
+function openHistory() {
+  renderHistory();
+  showPanel("history");
+}
+
+function openHistoryEntry(entryId) {
+  var entry = savedHistory().find(function (item) { return item.id === entryId; });
+  if (!entry) return;
+  var activeRun = !!poll.jobId && $("runBanner").style.display !== "none";
+  if (!activeRun) {
+    thread = normaliseThread(entry.thread);
+    poll.jobId = null;
+  }
+  $("replyRow").style.display = "none";
+  showSavedConversation(
+    modeLabels(entry.modes, entry.mode) + " · " + historyTimestamp(entry.updatedAt || entry.completedAt),
+    "annotations",
+    activeRun ? entry.thread : null,
+  );
+}
+
+function persistHistory(status, job) {
+  if (!thread.messages.length) return;
+  if (!thread.id) thread.id = newConversationId();
+  var modes = jobModes(job);
+  if (!modes.length) modes = normaliseModes(thread.modes, thread.mode);
+  post({
+    type: "save-history",
+    entry: {
+      id: thread.id,
+      status: status,
+      mode: modes.length === 1 ? modes[0] : null,
+      modes: modes,
+      fileKey: state.fileKey || null,
+      fileUrl: state.fileUrl || null,
+      fileName: state.fileName || null,
+      pageName: state.pageName || null,
+      completedAt: job.endedAt || Date.now(),
+      updatedAt: Date.now(),
+      thread: thread,
+    },
+  });
+}
+
+// ---------- ask the Figma file ----------
+function renderRunningQuestion() {
+  var question = "";
+  var pendingIndex = -1;
+  for (var i = thread.messages.length - 1; i >= 0; i--) {
+    if (thread.messages[i].role === "user") {
+      question = thread.messages[i].text;
+      pendingIndex = i;
+      break;
+    }
+  }
+  var visible = thread.mode === "ask_about_this_file" && question;
+  $("runningQuestion").style.display = visible ? "block" : "none";
+  $("runningQuestionText").textContent = visible ? question : "";
+  // Earlier turns only — the pending question already has its own box below.
+  var earlier = visible ? thread.messages.slice(0, pendingIndex) : thread.messages;
+  var hasConversation = thread.mode === "ask_about_this_file" && earlier.length;
+  $("runningConversation").style.display = hasConversation ? "block" : "none";
+  if (hasConversation) renderConversation("runningConversation", earlier);
+}
+
+function startQuestion() {
+  var button = $("askTabBtn");
+  if (button.disabled) return;
+  var field = $("askQuestionText");
+  var error = $("askQuestionError");
+  error.style.display = "none";
+  var question = field.value.trim();
+  if (!question) {
+    error.textContent = "Type a question about this file.";
+    error.style.display = "block";
+    return;
+  }
+  var body;
+  try {
+    body = { figmaUrl: buildFigmaUrl(), area: buildArea("ask"), question: question };
+    if (selectedScope("ask") === "selection") {
+      body.scopeNodeIds = state.selection.map(function (item) { return item.id; });
+    }
+  } catch (e) {
+    error.textContent = e.message;
+    error.style.display = "block";
+    return;
+  }
+  button.disabled = true;
+  button.classList.add("is-busy");
+  button.textContent = "Sending…";
+  button.setAttribute("aria-busy", "true");
+  return api("/questions", { method: "POST", body: body }).then(function (response) {
+    sendRunEvent("question_asked", {
+      review_id: response.jobId,
+      mode: "ask_about_this_file",
+      scope_type: scopeTypeOf(body),
+      status: "started",
+    }, { source: "ask_tab", scope_node_count: (body.scopeNodeIds || []).length });
+    resetThread("ask", "ask_about_this_file");
+    appendThread("user", question, response.jobId);
+    field.value = "";
+    saveCurrentJob(response.jobId, "ask_about_this_file");
+    attachToJob(response.jobId, body.area);
+  }).catch(function (e) {
+    error.textContent = "Couldn't ask this file: " + e.message;
+    error.style.display = "block";
+  }).finally(function () {
+    button.disabled = false;
+    button.classList.remove("is-busy");
+    button.textContent = "Ask";
+    button.setAttribute("aria-busy", "false");
+  });
+}
+
+// ---------- CritCheck annotation deletion ----------
+function deleteDesignCheckAnnotations() {
+  if (!window.confirm("Delete all CritCheck findings on this page? Other annotations will remain.")) return;
+  $("deleteAnnotationsListBtn").disabled = true;
+  $("deleteAnnotationsStatus").textContent = "Deleting findings…";
+  $("deleteAnnotationsStatus").style.display = "";
+  post({ type: "delete-design-check-annotations" });
+}
+
+function renderAnnotationDeleteResult(result) {
+  $("deleteAnnotationsListBtn").disabled = false;
+  var deleted = Number(result && result.deleted || 0);
+  var failed = Array.isArray(result && result.failed) ? result.failed : [];
+  var text = deleted + " finding" + (deleted === 1 ? " was" : "s were") + " deleted from this page.";
+  if (failed.length) text += " " + failed.length + " node" + (failed.length === 1 ? " couldn't" : "s couldn't") + " be updated.";
+  $("deleteAnnotationsStatus").textContent = text;
+  $("deleteAnnotationsStatus").style.display = "";
+  if (failed.length) {
+    requestAnnotationList(true);
+  } else {
+    annState.items = [];
+    annState.openId = null;
+    annState.focusId = null;
+    renderAnnotations();
+    setAnnotationsStatus(text);
+  }
+  post({ type: "notify", message: text, error: failed.length > 0 });
+}
+
+// ---------- CritCheck annotations: list, jump, rate, ask ----------
+// The list is read from the CANVAS, never from a job result, so it survives
+// closing the plugin, a backend restart, and a review that finished last week.
+// Ratings and "which check found this" are keyed by the stable finding id in
+// plugin storage, because the file itself records neither.
+var SVG_NS = "http://www.w3.org/2000/svg";
+// Stroked, round-capped, 16px on a 16 grid — the same drawing language as the
+// plugin's own icon.svg. Emoji were the shortcut version of this, and ✅ in
+// particular read as a success badge rather than a control you press.
+var THUMB_PARTS = [
+  { tag: "rect", attrs: { x: "1.75", y: "7.5", width: "3", height: "6", rx: "1" } },
+  { tag: "path", attrs: { d: "M4.75 7.5 7.4 2.6c.75.1 1.25.7 1.25 1.45V6.1h3.2c.9 0 1.55.8 1.4 1.65l-.7 3.8c-.12.7-.72 1.2-1.4 1.2H4.75z" } },
+];
+// r6.75 rather than a tidier 6.25: a ring reads optically smaller than the
+// thumb's solid silhouette at 16px, and the check has to fill the ring or it
+// floats. Checked side by side at true size, not guessed.
+var RESOLVE_PARTS = [
+  { tag: "circle", attrs: { cx: "8", cy: "8", r: "6.75" } },
+  { tag: "path", attrs: { d: "M5.2 8.2 7.15 10.15 10.9 5.85" } },
+];
+var REJECT_PARTS = [
+  { tag: "circle", attrs: { cx: "8", cy: "8", r: "6.75" } },
+  { tag: "path", attrs: { d: "M5.5 5.5 10.5 10.5M10.5 5.5 5.5 10.5" } },
+];
+var COPY_PARTS = [
+  { tag: "path", attrs: { d: "M5.5 5.5V3A1.5 1.5 0 0 1 7 1.5h5.5A1.5 1.5 0 0 1 14 3v5.5a1.5 1.5 0 0 1-1.5 1.5H10" } },
+  { tag: "rect", attrs: { x: "2", y: "5.5", width: "8", height: "9", rx: "1.5" } },
+];
+
+function svgElement(tag, attrs) {
+  var el = document.createElementNS(SVG_NS, tag);
+  Object.keys(attrs).forEach(function (key) { el.setAttribute(key, attrs[key]); });
+  return el;
+}
+
+/** `stroke: currentColor` is what lets a selected toggle tint its icon — the
+ *  thing emoji could never do. aria-hidden because the button already carries
+ *  an aria-label; announcing both would read the action twice. */
+function icon(name) {
+  var svg = svgElement("svg", {
+    viewBox: "0 0 16 16", width: "16", height: "16",
+    fill: "none", stroke: "currentColor", "stroke-width": "1.5",
+    "stroke-linecap": "round", "stroke-linejoin": "round",
+    "aria-hidden": "true", focusable: "false",
+  });
+  var parts = name === "resolve" ? RESOLVE_PARTS
+    : name === "reject" ? REJECT_PARTS
+    : name === "copy" ? COPY_PARTS : THUMB_PARTS;
+  var host = svg;
+  if (name === "thumbDown") {
+    // The same glyph flipped, so the pair can never drift out of step.
+    host = svgElement("g", { transform: "translate(0,16) scale(1,-1)" });
+    svg.appendChild(host);
+  }
+  parts.forEach(function (spec) { host.appendChild(svgElement(spec.tag, spec.attrs)); });
+  return svg;
+}
+
+var activeActionTooltip = null;
+
+function hideActionTooltip(button) {
+  if (button && activeActionTooltip !== button) return;
+  if (activeActionTooltip) activeActionTooltip.removeAttribute("aria-describedby");
+  activeActionTooltip = null;
+  $("findingActionTooltip").style.display = "none";
+}
+
+function showActionTooltip(button) {
+  if (!button.isConnected) return;
+  hideActionTooltip();
+  var tooltip = $("findingActionTooltip");
+  activeActionTooltip = button;
+  tooltip.textContent = button.dataset.tooltip;
+  button.setAttribute("aria-describedby", tooltip.id);
+  tooltip.style.display = "block";
+  var anchor = button.getBoundingClientRect();
+  var bounds = tooltip.getBoundingClientRect();
+  var left = Math.max(8, Math.min(anchor.right - bounds.width, window.innerWidth - bounds.width - 8));
+  var top = anchor.top - bounds.height - 6;
+  if (top < 8) top = anchor.bottom + 6;
+  top = Math.max(8, Math.min(top, window.innerHeight - bounds.height - 8));
+  tooltip.style.left = left + "px";
+  tooltip.style.top = top + "px";
+}
+
+function setActionTooltip(button, text) {
+  button.dataset.tooltip = text;
+  button.removeAttribute("title");
+  if (activeActionTooltip === button) showActionTooltip(button);
+  if (button.dataset.tooltipBound) return;
+  button.dataset.tooltipBound = "true";
+  button.addEventListener("pointerenter", function () { showActionTooltip(button); });
+  button.addEventListener("pointerleave", function () {
+    if (document.activeElement !== button) hideActionTooltip(button);
+  });
+  button.addEventListener("focus", function () { showActionTooltip(button); });
+  button.addEventListener("blur", function () { hideActionTooltip(button); });
+}
+
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape") hideActionTooltip();
+});
+document.addEventListener("scroll", function () { hideActionTooltip(); }, true);
+window.addEventListener("resize", function () { hideActionTooltip(); });
+
+var SEVERITY_ORDER = ["blocker", "high", "medium", "nitpick"];
+var SEVERITY_LABELS = {
+  blocker: "Blockers",
+  high: "High priority",
+  medium: "Medium priority",
+  nitpick: "Nitpicks",
+};
+var CHECK_LABELS = {
+  flow: "Flow & hierarchy check",
+  copy: "Copy check",
+  custom: "Custom check",
+  simplify: "Simplify check",
+  state: "State check",
+  general: "General check",
+};
+// Apply remains implemented behind this flag while its target-resolution
+// behavior is being stabilized. Copy is still available for every recognized
+// suggestion.
+var COPY_APPLY_ENABLED = false;
+var annState = {
+  items: [],
+  feedback: {}, // findingId -> saved rating entry
+  feedbackPending: {}, // findingId -> save request awaiting plugin storage
+  feedbackStatus: {}, // findingId -> visible save state
+  index: {},    // findingId -> { job_id, category, severity }
+  drafts: {},   // findingId -> { note, question } typed but not yet sent
+  reviewedDecisions: [],
+  resolved: [], // newest first; the record a batch delete would have thrown away
+  scanned: false, // whether the page has been read at least once this session
+  scannedAt: 0,
+  showResolved: false,
+  showReviewed: false,
+  openId: null,
+  focusId: null,
+  resolvingId: null,
+  reviewingId: null,
+  actionQueue: [], // rejects/resolves clicked while another one was saving
+  pageId: null,
+};
+
+function annotationDraft(findingId) {
+  if (!annState.drafts[findingId]) annState.drafts[findingId] = { note: "", noteDirty: false, question: "" };
+  return annState.drafts[findingId];
+}
+
+function feedbackNote(findingId) {
+  var draft = annotationDraft(findingId);
+  var saved = annState.feedback[findingId] || null;
+  return draft.noteDirty ? draft.note : (saved && saved.note) || "";
+}
+
+/** A finding posted by an older build, or on a device whose index never
+ *  reached this one, has no issue key. It still gets a legacy key bound to its
+ *  exact finding id — the form the sandbox and backend already match on — so
+ *  Reject works on every card instead of silently doing nothing. */
+function issueKeyForFinding(item) {
+  var record = annState.index[item.finding_id] || {};
+  if (record.issue_key) return record.issue_key;
+  var id = String(item.finding_id || "").toLowerCase().replace(/[^a-z0-9._-]/g, "-");
+  return id ? ("legacy-" + id).slice(0, 80) : null;
+}
+
+function findAnnotation(findingId) {
+  for (var i = 0; i < annState.items.length; i++) {
+    if (annState.items[i].finding_id === findingId) return annState.items[i];
+  }
+  return null;
+}
+
+function setAnnotationsStatus(text) {
+  $("annotationsListStatus").textContent = text || "";
+  $("annotationsListStatus").style.display = text ? "" : "none";
+}
+
+var annotationScanInFlight = false;
+
+function setAnnotationScanLoading(loading) {
+  annotationScanInFlight = loading;
+  var button = $("annotationsRescanBtn");
+  button.disabled = loading;
+  button.textContent = loading ? "Refreshing…" : "Refresh";
+  button.setAttribute("aria-busy", loading ? "true" : "false");
+  $("annotationsList").setAttribute("aria-busy", loading ? "true" : "false");
+}
+
+function renderAnnotationSkeleton(list) {
+  var skeleton = document.createElement("div");
+  skeleton.className = "ann-skeleton";
+  skeleton.setAttribute("aria-hidden", "true");
+  for (var i = 0; i < 3; i += 1) {
+    var card = document.createElement("div");
+    card.className = "ann-skeleton-card";
+    skeleton.appendChild(card);
+  }
+  list.appendChild(skeleton);
+}
+
+/** Coalesced: Findings is the only surface that needs the page walk, so a tab
+ *  switch or an explicit Refresh can request it without duplicate scans. */
+function requestAnnotationList(force) {
+  if (annotationScanInFlight) return;
+  // A tab switch is navigation, not an instruction to walk a large Figma page
+  // again. Reuse a recent scan; Refresh remains available for canvas changes.
+  if (!force && annState.scanned && Date.now() - annState.scannedAt < 10000) return;
+  setAnnotationScanLoading(true);
+  if (!annState.scanned) renderAnnotations();
+  post({ type: "list-annotations" });
+}
+
+function renderAnnotationsCount() {
+  var count = annState.items.length;
+  var badge = $("annotationsTabCount");
+  badge.textContent = String(count);
+  badge.style.display = count ? "" : "none";
+  var topBadge = $("annotationsTopTabCount");
+  topBadge.textContent = count ? " · " + count : "";
+  topBadge.style.display = count ? "" : "none";
+  $("annotationsScopeLine").textContent = annotationScanInFlight && !annState.scanned
+    ? "Loading findings…"
+    : count
+      ? count + " finding" + (count === 1 ? "" : "s") + ' on "' + (state.pageName || "this page") + '"'
+      : "";
+}
+
+function renderAnnotations() {
+  hideActionTooltip();
+  renderAnnotationsCount();
+  renderReviewed();
+  renderResolved();
+  var list = $("annotationsList");
+  list.textContent = "";
+  if (annotationScanInFlight && !annState.scanned && !annState.items.length) {
+    renderAnnotationSkeleton(list);
+    return;
+  }
+  if (!annState.items.length) {
+    var empty = document.createElement("div");
+    empty.className = "ann-empty";
+    var runActive = $("runBanner").style.display !== "none";
+    empty.textContent = runActive
+      ? "This check is still running. Findings will appear when it finishes."
+      : annotationsApplyInFlight || readyAnnotations.length
+        ? "Adding findings from this check…"
+        : annState.scanned
+          ? "No findings here yet. Run a check to add them."
+          : "Findings are loading in the background…";
+    list.appendChild(empty);
+    return;
+  }
+  // Severity-first, because everything else about this product already is: the
+  // Annotation level dial, the escalation ladder, and the way the work gets
+  // described ("post the blockers, then the rest"). Document order made the
+  // list mirror the canvas instead of the decision being made about it.
+  var groups = {};
+  annState.items.forEach(function (item) {
+    var severity = (annState.index[item.finding_id] || {}).severity;
+    var key = SEVERITY_ORDER.indexOf(severity) >= 0 ? severity : "unknown";
+    (groups[key] = groups[key] || []).push(item);
+  });
+  var position = 0;
+  var fragment = document.createDocumentFragment();
+  SEVERITY_ORDER.concat(["unknown"]).forEach(function (key) {
+    var items = groups[key];
+    if (!items || !items.length) return;
+    fragment.appendChild(annotationGroupHeading(key, items.length));
+    items.forEach(function (item) {
+      position += 1;
+      fragment.appendChild(annotationCard(item, position));
+    });
+  });
+  list.appendChild(fragment);
+}
+
+function annotationGroupHeading(key, count) {
+  var heading = document.createElement("div");
+  heading.className = "ann-group";
+  heading.setAttribute("role", "heading");
+  heading.setAttribute("aria-level", "2");
+  var label = document.createElement("span");
+  // Named honestly: an annotation posted from another device has no severity
+  // here, and pretending it is a nitpick would misgroup it.
+  label.textContent = key === "unknown" ? "Priority unavailable" : SEVERITY_LABELS[key];
+  heading.appendChild(label);
+  var total = document.createElement("span");
+  total.className = "ann-index";
+  total.textContent = String(count);
+  heading.appendChild(total);
+  return heading;
+}
+
+function annotationCard(item, position) {
+  var record = annState.index[item.finding_id] || {};
+  var open = annState.openId === item.finding_id;
+  var focusing = annState.focusId === item.finding_id;
+  // A waiting action shows as busy too, so the click visibly registered.
+  var pending = findingActionKind(item.finding_id);
+  var resolving = pending === "resolve";
+  var rejecting = pending === "reject";
+  var card = document.createElement("div");
+  card.className = "ann-item" + (open ? " is-open" : "");
+  card.dataset.findingId = item.finding_id;
+  card.dataset.position = String(position);
+
+  var row = document.createElement("button");
+  row.type = "button";
+  row.className = "ann-row";
+  row.setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) row.setAttribute("aria-controls", "finding-detail-" + item.finding_id);
+  row.setAttribute("aria-label", (open ? "Close controls for: " : "Open on canvas: ") + (item.message || "finding"));
+  row.onclick = function () { openAnnotation(item.finding_id); };
+
+  var primary = document.createElement("div");
+  primary.className = "ann-primary";
+  var index = document.createElement("span");
+  index.className = "ann-index";
+  index.textContent = position + ".";
+  primary.appendChild(index);
+  var message = document.createElement("span");
+  message.className = "ann-message";
+  message.textContent = item.message || "No finding text";
+  primary.appendChild(message);
+  row.appendChild(primary);
+
+  var head = document.createElement("div");
+  head.className = "ann-head";
+  if (CHECK_LABELS[record.category]) {
+    var check = document.createElement("span");
+    check.className = "ann-index";
+    check.textContent = CHECK_LABELS[record.category];
+    head.appendChild(check);
+    var separator = document.createElement("span");
+    separator.className = "ann-meta-separator";
+    separator.textContent = "·";
+    head.appendChild(separator);
+  }
+  var name = document.createElement("span");
+  name.className = "ann-node ann-index";
+  name.textContent = item.node_name || item.node_type || "Untitled layer";
+  head.appendChild(name);
+  if (focusing) {
+    var focusStatus = document.createElement("span");
+    focusStatus.className = "ann-focus-status";
+    focusStatus.textContent = "Opening on canvas";
+    head.appendChild(focusStatus);
+  }
+  row.appendChild(head);
+
+  var resolve = document.createElement("button");
+  resolve.type = "button";
+  resolve.className = "ann-quick ann-resolve" + (resolving ? " is-busy" : "");
+  resolve.disabled = resolving || rejecting;
+  resolve.appendChild(icon("resolve"));
+  setActionTooltip(resolve, "Resolve");
+  resolve.setAttribute("aria-label", "Resolve this finding and keep a record");
+  resolve.setAttribute("aria-busy", resolving ? "true" : "false");
+  resolve.onclick = function () { resolveAnnotation(item); };
+
+  var reject = document.createElement("button");
+  reject.type = "button";
+  reject.className = "ann-quick ann-reject" + (rejecting ? " is-busy" : "");
+  reject.disabled = rejecting || resolving;
+  reject.appendChild(icon("reject"));
+  setActionTooltip(reject, "Reject");
+  reject.setAttribute("aria-label", "Reject this finding and keep a record");
+  reject.setAttribute("aria-busy", rejecting ? "true" : "false");
+  reject.onclick = function () { changeReviewedDecision(item, null, false); };
+
+  // A button cannot nest inside a button, so the clickable row and the quick
+  // action are siblings in a flex wrapper rather than parent and child.
+  var wrap = document.createElement("div");
+  wrap.className = "ann-rowwrap";
+  wrap.appendChild(row);
+  var copyDetails = record.category === "copy"
+    ? copySuggestionDetails(item)
+    : { suggestion: "", original: "" };
+  var suggestion = copyDetails.suggestion;
+  if (suggestion) {
+    var copy = document.createElement("button");
+    copy.type = "button";
+    copy.className = "ann-quick ann-copy-quick";
+    copy.appendChild(icon("copy"));
+    setActionTooltip(copy, "Copy suggested text");
+    copy.setAttribute("aria-label", "Copy suggested text");
+    copy.onclick = function () { copySuggestion(item, copy); };
+    wrap.appendChild(copy);
+
+    // Apply is offered only when the parser also found the original wording.
+    // Copy remains available for suggestions that are useful but cannot be
+    // safely matched to one current text layer.
+    if (COPY_APPLY_ENABLED && copyDetails.original) {
+      var apply = document.createElement("button");
+      apply.type = "button";
+      apply.className = "ann-quick ann-apply-quick";
+      apply.textContent = "Apply";
+      setActionTooltip(apply, "Apply: replace the matching text in Figma with this suggestion.");
+      apply.setAttribute("aria-label", "Apply suggested text in Figma");
+      apply.onclick = function () { applySuggestion(item, apply); };
+      wrap.appendChild(apply);
+    }
+  }
+  wrap.appendChild(resolve);
+  wrap.appendChild(reject);
+  card.appendChild(wrap);
+
+  if (open) card.appendChild(annotationDetail(item));
+  return card;
+}
+
+/** Copy check findings can arrive in a structured form, a compact arrow form,
+ *  or as natural-language guidance such as `Use “…”` and `Insert … — “…”`.
+ *  Keep the replacement separate from the critique so Copy and Apply never
+ *  act on the surrounding explanation. */
+function copySuggestionDetails(item) {
+  var message = String(item && item.message || "").trim();
+  if (!message) return { suggestion: "", original: "" };
+
+  var original = "";
+  var originalMatch = message.match(/(?:^|\n)\s*Original\s*:\s*([\s\S]*?)(?=\n\s*(?:Suggestion|Why|Issue|Evidence|Guideline)\s*:|$)/i);
+  if (originalMatch) original = cleanSuggestionText(originalMatch[1]);
+
+  var labeled = message.match(/(?:^|\n)\s*Suggestion\s*:\s*([\s\S]*?)(?=\n\s*(?:Why|Original|Issue|Evidence|Guideline)\s*:|$)/i);
+  if (labeled && labeled[1].trim()) {
+    return { suggestion: cleanSuggestionText(labeled[1]), original: original };
+  }
+
+  var arrow = message.match(/(?:→|->)\s*([\s\S]*?)(?=\s+—\s+|\s+--\s+|\n\s*(?:Why|Reason)\s*:|$)/i);
+  if (arrow && arrow[1].trim()) {
+    var arrowOriginalMatch = message.slice(0, arrow.index).match(/([“"][\s\S]*?[”"])\s*$/);
+    return {
+      suggestion: cleanSuggestionText(arrow[1]),
+      original: original || (arrowOriginalMatch ? quotedText(arrowOriginalMatch[1]) : ""),
+    };
+  }
+
+  // Prose findings often put the proposed wording in quotes after "Use" or
+  // "change/replace/rename ... to/with". These are still copy suggestions;
+  // requiring an explicit `Suggestion:` label made the action disappear for
+  // exactly the sort of findings designers receive in practice.
+  var use = message.match(/\bUse\s+([“"][\s\S]*?[”"])/i);
+  if (use) {
+    var quotedBeforeUse = message.slice(0, use.index).match(/([“"][\s\S]*?[”"])/g) || [];
+    var useOriginalMatch = quotedBeforeUse.length ? quotedBeforeUse[quotedBeforeUse.length - 1] : "";
+    return {
+      suggestion: quotedText(use[1]),
+      original: original || (useOriginalMatch ? quotedText(useOriginalMatch) : ""),
+    };
+  }
+  var change = message.match(/\b(?:change|replace|rename)\b[\s\S]*?\b(?:to|with)\s+([“"][\s\S]*?[”"])/i);
+  if (change) return { suggestion: quotedText(change[1]), original: original };
+
+  // Findings such as “missing end punctuation: ‘…’” put the exact replacement
+  // after a colon. Restrict this to correction language so a general finding
+  // like “the counts conflict: ‘Tools (2)’ …” does not become copyable by
+  // accident.
+  var correction = message.match(/\b(?:missing|needs?|add|insert|fix|correct)\b[\s\S]{0,100}:\s*([“"][\s\S]*?[”"])/i);
+  if (correction) {
+    var correctionText = quotedText(correction[1]);
+    var correctionOriginal = correctionText.replace(/[.!?]+$/, "").trim();
+    return { suggestion: correctionText, original: original || correctionOriginal };
+  }
+
+  var insert = message.match(/\bInsert\s+([“"][\s\S]*?[”"])\s+after\s+([“"][\s\S]*?[”"])\s*[—–]\s*([“"][\s\S]*?[”"])/i);
+  if (insert) {
+    var inserted = quotedText(insert[1]);
+    var after = quotedText(insert[2]);
+    var insertSuggestion = quotedText(insert[3]);
+    var insertOriginal = insertSuggestion.replace(
+      new RegExp("(" + escapeRegExp(after) + ")\\s+" + escapeRegExp(inserted) + "\\b", "i"),
+      "$1",
+    );
+    return { suggestion: insertSuggestion, original: original || insertOriginal };
+  }
+
+  // A common editorial form is `Insert … — “the corrected sentence”`. The
+  // dash is the boundary between the instruction and the exact replacement.
+  var dash = message.match(/[—–]\s*([“"][\s\S]*?[”"])/);
+  if (dash) return { suggestion: quotedText(dash[1]), original: original };
+
+  return { suggestion: "", original: original };
+}
+
+function copySuggestionText(item) {
+  return copySuggestionDetails(item).suggestion;
+}
+
+function quotedText(value) {
+  var text = String(value || "").trim();
+  var match = text.match(/^[“"]([\s\S]*?)[”"]/);
+  return cleanSuggestionText(match ? match[1] : text);
+}
+
+function escapeRegExp(value) {
+  return String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function cleanSuggestionText(value) {
+  var text = String(value || "").trim();
+  text = text.replace(/^Suggestion\s*:\s*/i, "").trim();
+  // In arrow findings the sentence-ending period may sit outside the closing
+  // quote: `"New label".`. It is critique punctuation, not part of the text
+  // to copy into Figma.
+  text = text.replace(/([”"])[\s]*[.!?]+$/, "$1").trim();
+  if (text.length >= 2) {
+    var first = text.charAt(0);
+    var last = text.charAt(text.length - 1);
+    var paired = (first === '"' && last === '"') ||
+      (first === "'" && last === "'") ||
+      (first === "`" && last === "`") ||
+      (first === "“" && last === "”");
+    if (paired) text = text.slice(1, -1).trim();
+  }
+  return text;
+}
+
+function copySuggestion(item, button) {
+  var suggestion = copySuggestionText(item);
+  if (!suggestion || !button || button.disabled) return;
+
+  function copied() {
+    sendDesignCheckEvent("finding_copied", findingEventRecord(item), item.message);
+    button.classList.add("is-copied");
+    setActionTooltip(button, "Copied");
+    button.setAttribute("aria-label", "Copied suggested text");
+    button.disabled = true;
+    setTimeout(function () {
+      button.disabled = false;
+      button.classList.remove("is-copied");
+      setActionTooltip(button, "Copy suggested text");
+      button.setAttribute("aria-label", "Copy suggested text");
+    }, 1200);
+  }
+
+  function failed() {
+    setAnnotationsStatus("Couldn't copy the suggested text.");
+  }
+
+  function fallback() {
+    var field = document.createElement("textarea");
+    field.value = suggestion;
+    field.setAttribute("readonly", "true");
+    field.style.position = "fixed";
+    field.style.opacity = "0";
+    document.body.appendChild(field);
+    field.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(field);
+    if (ok) copied(); else failed();
+  }
+
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+    navigator.clipboard.writeText(suggestion).then(copied).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+
+function applySuggestion(item, button) {
+  var details = copySuggestionDetails(item);
+  if (!details.suggestion || !button || button.disabled) return;
+  button.disabled = true;
+  button.classList.add("is-busy");
+  button.textContent = "Applying…";
+  button.setAttribute("aria-busy", "true");
+  setAnnotationsStatus("Applying suggested text in Figma…");
+  post({
+    type: "apply-copy-suggestion",
+    findingId: item.finding_id,
+    nodeId: item.node_id,
+    original: details.original,
+    suggestion: details.suggestion,
+  });
+}
+
+function annotationDetail(item) {
+  var draft = annotationDraft(item.finding_id);
+  var saved = annState.feedback[item.finding_id] || null;
+  var detail = document.createElement("div");
+  detail.className = "ann-detail";
+  detail.id = "finding-detail-" + item.finding_id;
+
+  var record = annState.index[item.finding_id] || {};
+  var suggestion = record.category === "copy" ? copySuggestionText(item) : "";
+  if (suggestion) {
+    var copySection = document.createElement("div");
+    copySection.className = "ann-section ann-copy-section";
+    copySection.appendChild(annotationDetailLabel("Suggested text"));
+
+    var suggestionText = document.createElement("div");
+    suggestionText.className = "ann-suggestion";
+    suggestionText.textContent = suggestion;
+    copySection.appendChild(suggestionText);
+
+    detail.appendChild(copySection);
+  }
+
+  var feedback = document.createElement("div");
+  feedback.className = "ann-section";
+  var feedbackSaving = Boolean(annState.feedbackPending[item.finding_id]);
+  var feedbackHead = document.createElement("div");
+  feedbackHead.className = "ann-feedback-head";
+  feedbackHead.appendChild(annotationDetailLabel("Was this useful?"));
+
+  var actions = document.createElement("div");
+  actions.className = "ann-actions";
+  [
+    ["helpful", "thumbUp", "Helpful — this finding was worth raising"],
+    ["not_helpful", "thumbDown", "Not helpful — this finding was wrong or noise"],
+  ].forEach(function (spec) {
+    var on = Boolean(saved && saved.rating === spec[0]);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = on ? "selected" : "";
+    btn.appendChild(icon(spec[1]));
+    setActionTooltip(btn, on ? spec[2] + ". Click again to clear your rating." : spec[2]);
+    btn.setAttribute("aria-label", spec[2]);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.classList.add("ann-rating");
+    btn.disabled = feedbackSaving;
+    // Clicking the rating already on record clears it, so a mis-click is
+    // recoverable without spending a third button on "undo".
+    btn.onclick = function () { rateAnnotation(item, on ? null : spec[0], true); };
+    actions.appendChild(btn);
+  });
+  feedbackHead.appendChild(actions);
+  feedback.appendChild(feedbackHead);
+
+  var note = document.createElement("textarea");
+  note.className = "ann-feedback-note";
+  note.placeholder = "Write feedback (optional)";
+  note.setAttribute("aria-label", "Written feedback for this finding");
+  note.value = feedbackNote(item.finding_id);
+  note.oninput = function () {
+    draft.note = note.value;
+    draft.noteDirty = true;
+    setFeedbackStatus(item.finding_id, "Unsaved feedback");
+  };
+  feedback.appendChild(note);
+
+  var feedbackSaveRow = document.createElement("div");
+  feedbackSaveRow.className = "ann-feedback-save-row";
+  var saveFeedback = document.createElement("button");
+  saveFeedback.type = "button";
+  saveFeedback.className = "ann-save-feedback";
+  saveFeedback.textContent = "Save feedback";
+  saveFeedback.disabled = feedbackSaving;
+  saveFeedback.onclick = function () {
+    var current = annState.feedback[item.finding_id] || null;
+    rateAnnotation(item, current ? current.rating : null, false);
+  };
+  feedbackSaveRow.appendChild(saveFeedback);
+  feedback.appendChild(feedbackSaveRow);
+  var feedbackStatus = document.createElement("div");
+  feedbackStatus.className = "hint ann-feedback-status";
+  feedbackStatus.setAttribute("role", "status");
+  feedbackStatus.textContent = annState.feedbackStatus[item.finding_id] || "";
+  feedback.appendChild(feedbackStatus);
+  detail.appendChild(feedback);
+
+  var followup = document.createElement("div");
+  followup.className = "ann-section";
+  followup.appendChild(annotationDetailLabel("Ask a follow-up"));
+  var question = document.createElement("textarea");
+  question.placeholder = "Why does this matter? How should I fix it?";
+  question.setAttribute("aria-label", "Question about this finding");
+  question.value = draft.question || "";
+  question.oninput = function () { draft.question = question.value; };
+  followup.appendChild(question);
+
+  var ask = document.createElement("button");
+  ask.type = "button";
+  ask.textContent = "Send question";
+  var questionStatus = document.createElement("div");
+  questionStatus.className = "hint ann-question-status";
+  questionStatus.setAttribute("role", "status");
+  ask.onclick = function () { askAboutAnnotation(item, ask, questionStatus); };
+  question.addEventListener("keydown", submitOnEnter(function () { askAboutAnnotation(item, ask, questionStatus); }));
+  var questionActions = document.createElement("div");
+  questionActions.className = "ann-question-actions";
+  questionActions.appendChild(ask);
+  followup.appendChild(questionActions);
+  followup.appendChild(questionStatus);
+  detail.appendChild(followup);
+
+  return detail;
+}
+
+function annotationDetailLabel(text) {
+  var label = document.createElement("div");
+  label.className = "ann-detail-label";
+  label.textContent = text;
+  return label;
+}
+
+function openAnnotation(findingId) {
+  // A second click on the open row collapses it instead of re-jumping the
+  // viewport to somewhere it already is.
+  if (annState.openId === findingId) {
+    annState.openId = null;
+    refreshAnnotationCard(findingId);
+    return;
+  }
+  var previousId = annState.openId;
+  annState.openId = findingId;
+  annState.focusId = findingId;
+  setAnnotationsStatus("");
+  if (previousId) refreshAnnotationCard(previousId);
+  refreshAnnotationCard(findingId);
+  var item = findAnnotation(findingId);
+  if (item) post({ type: "focus-annotation", nodeId: item.node_id, findingId: findingId });
+}
+
+function refreshAnnotationCard(findingId) {
+  hideActionTooltip();
+  var cards = $("annotationsList").querySelectorAll(".ann-item[data-finding-id]");
+  for (var i = 0; i < cards.length; i += 1) {
+    if (cards[i].dataset.findingId !== findingId) continue;
+    var item = findAnnotation(findingId);
+    if (!item) return;
+    var position = Number(cards[i].dataset.position || 0);
+    cards[i].parentNode.replaceChild(annotationCard(item, position), cards[i]);
+    return;
+  }
+}
+
+function setFeedbackStatus(findingId, message) {
+  annState.feedbackStatus[findingId] = message;
+  var cards = $("annotationsList").querySelectorAll(".ann-item[data-finding-id]");
+  for (var i = 0; i < cards.length; i += 1) {
+    if (cards[i].dataset.findingId !== findingId) continue;
+    var status = cards[i].querySelector(".ann-feedback-status");
+    if (status) status.textContent = message;
+    return;
+  }
+}
+
+function updateFeedbackControls(findingId) {
+  var cards = $("annotationsList").querySelectorAll(".ann-item[data-finding-id]");
+  for (var i = 0; i < cards.length; i += 1) {
+    if (cards[i].dataset.findingId !== findingId) continue;
+    var controls = cards[i].querySelectorAll(".ann-rating, .ann-save-feedback");
+    for (var j = 0; j < controls.length; j += 1) {
+      controls[j].disabled = Boolean(annState.feedbackPending[findingId]);
+    }
+    return;
+  }
+}
+
+var feedbackSaveSequence = 0;
+function rateAnnotation(item, rating, rerender) {
+  var findingId = item.finding_id;
+  if (annState.feedbackPending[findingId]) return;
+  var note = String(feedbackNote(findingId)).trim();
+  var previous = annState.feedback[findingId] || null;
+  if (!rating && !note && !previous) {
+    setFeedbackStatus(findingId, "Write feedback or choose a rating first.");
+    return;
+  }
+  var record = annState.index[findingId] || {};
+  // Keep the full context with a written-only note as well as a thumb rating.
+  var entry = {
+    finding_id: findingId,
+    job_id: record.job_id || null,
+    check: record.category || null,
+    severity: record.severity || null,
+    rating: rating || null,
+    note: note,
+    node_id: item.node_id,
+    node_name: item.node_name || null,
+    message: item.message || null,
+    file_key: state.fileKey || null,
+    file_name: state.fileName || null,
+    page_name: state.pageName || null,
+    rated_at: Date.now(),
+  };
+  var clear = !entry.rating && !entry.note;
+  var requestId = "feedback-" + Date.now() + "-" + (++feedbackSaveSequence);
+  annState.feedbackPending[findingId] = { requestId: requestId, previous: previous, entry: entry, note: note, clear: clear };
+  if (clear) delete annState.feedback[findingId];
+  else annState.feedback[findingId] = entry;
+  setFeedbackStatus(findingId, "Saving feedback…");
+  post({ type: "save-annotation-feedback", requestId: requestId, feedback: entry });
+  if (rerender) refreshAnnotationCard(findingId);
+  else updateFeedbackControls(findingId);
+}
+
+/** What is happening to a finding right now: saving, or waiting its turn. */
+function findingActionKind(findingId) {
+  if (annState.reviewingId === findingId) return "reject";
+  if (annState.resolvingId === findingId) return "resolve";
+  for (var i = 0; i < annState.actionQueue.length; i += 1) {
+    if (annState.actionQueue[i].findingId === findingId) return annState.actionQueue[i].kind;
+  }
+  return null;
+}
+
+/** Only one reject or resolve is saved at a time, because each rewrites the
+ *  page's records and rescans it. A click made meanwhile used to be dropped
+ *  without a word, which read as the button being broken; now it waits its
+ *  turn and runs as soon as the save ahead of it finishes. */
+function queueFindingAction(kind, findingId, run) {
+  if (findingActionKind(findingId)) return; // already saving or waiting
+  if (!annState.reviewingId && !annState.resolvingId) {
+    run();
+    return;
+  }
+  annState.actionQueue.push({ kind: kind, findingId: findingId, run: run });
+  refreshAnnotationCard(findingId);
+  if (kind === "undo") renderReviewed();
+}
+
+function drainFindingActions() {
+  if (annState.reviewingId || annState.resolvingId) return;
+  var next = annState.actionQueue.shift();
+  if (next) next.run();
+}
+
+function changeReviewedDecision(item, decision, undo) {
+  queueFindingAction(undo ? "undo" : "reject", item.finding_id, function () {
+    saveReviewedDecision(item.finding_id, decision, undo);
+  });
+}
+
+function saveReviewedDecision(findingId, decision, undo) {
+  // Read the card fresh: it may have changed, or gone, while it waited.
+  var item = undo ? decision : findAnnotation(findingId);
+  if (!item) { drainFindingActions(); return; }
+  annState.reviewingId = item.finding_id;
+  setAnnotationsStatus(undo ? "Restoring this issue for future checks…" : "Saving rejection…");
+  refreshAnnotationCard(item.finding_id);
+  if (undo) {
+    post({ type: "undo-reviewed-decision", decision: decision });
+    return;
+  }
+  var record = annState.index[item.finding_id] || {};
+  post({ type: "mark-reviewed-decision", finding: {
+    finding_id: item.finding_id,
+    node_id: item.node_id,
+    category: record.category || "general",
+    issue_key: issueKeyForFinding(item),
+    message: item.message || "",
+    reason: feedbackNote(item.finding_id).trim(),
+  } });
+}
+
+function askAboutAnnotation(item, button, status) {
+  if (button.disabled) return;
+  var draft = annotationDraft(item.finding_id);
+  var question = String(draft.question || "").trim();
+  if (!question) {
+    status.textContent = "Type a question about this finding first.";
+    return;
+  }
+  var figmaUrl;
+  try {
+    figmaUrl = buildFigmaUrl();
+  } catch (e) {
+    status.textContent = e.message;
+    return;
+  }
+  // Quote the finding verbatim. A bare "why does this matter?" is
+  // unanswerable on its own, and the session that raised it may be gone.
+  var text = "Follow-up about one CritCheck annotation.\n\n" +
+    'Layer: "' + (item.node_name || item.node_type) + '" (node id ' + item.node_id + ")\n" +
+    "Annotation: " + (item.message || "(no text)") + "\n\n" +
+    "Question: " + question;
+  var area = 'the annotated layer "' + (item.node_name || item.node_type) + '"';
+  var record = annState.index[item.finding_id] || {};
+
+  var resumed = Boolean(record.job_id);
+  function freshAsk() {
+    resumed = false;
+    return api("/questions", {
+      method: "POST",
+      body: { figmaUrl: figmaUrl, area: area, question: text, scopeNodeIds: [item.node_id] },
+    });
+  }
+
+  button.disabled = true;
+  button.classList.add("is-busy");
+  button.textContent = "Sending…";
+  button.setAttribute("aria-busy", "true");
+  status.textContent = "Sending your question…";
+  // Resuming the review that raised the finding is strictly better — it still
+  // has the evidence in context. That only works while the backend holds the
+  // session, so a dropped session falls back to a fresh scoped ask instead of
+  // surfacing a 404/409 the designer can do nothing about.
+  var sent = record.job_id
+    ? api("/jobs/" + record.job_id + "/reply", { method: "POST", body: { text: text } })
+        .catch(function (e) {
+          if (e.status !== 404 && e.status !== 409) throw e;
+          return freshAsk();
+        })
+    : freshAsk();
+
+  sent.then(function (response) {
+    var asked = findingEventRecord(item);
+    sendRunEvent("question_asked", {
+      review_id: response.jobId,
+      mode: "ask_about_this_file",
+      scope_type: "finding",
+      status: "started",
+      finding_id: item.finding_id,
+      check_type: asked.check || undefined,
+      severity: asked.severity || undefined,
+      node_name: item.node_name || undefined,
+    }, {
+      source: "finding",
+      // Whether the review that raised the finding answered, or a fresh one.
+      resumed_original_review: resumed,
+      original_review_id: record.job_id || null,
+    });
+    draft.question = "";
+    var questionField = button.parentNode && button.parentNode.parentNode
+      ? button.parentNode.parentNode.querySelector("textarea")
+      : null;
+    if (questionField) questionField.value = "";
+    resetThread("ask", "ask_about_this_file");
+    appendThread("user", text, response.jobId);
+    saveCurrentJob(response.jobId, "ask_about_this_file");
+    status.textContent = "Question sent. Follow its progress in Findings.";
+    attachToJob(response.jobId, area);
+  }).catch(function (e) {
+    status.textContent = "Couldn't send the question: " + e.message;
+  }).finally(function () {
+    button.disabled = false;
+    button.classList.remove("is-busy");
+    button.textContent = "Send question";
+    button.setAttribute("aria-busy", "false");
+  });
+}
+
+function resolveAnnotation(item) {
+  queueFindingAction("resolve", item.finding_id, function () { saveResolve(item.finding_id); });
+}
+
+function saveResolve(findingId) {
+  var item = findAnnotation(findingId);
+  if (!item) { drainFindingActions(); return; }
+  var record = annState.index[item.finding_id] || {};
+  var saved = annState.feedback[item.finding_id] || null;
+  annState.resolvingId = item.finding_id;
+  refreshAnnotationCard(item.finding_id);
+  setAnnotationsStatus("");
+  // The rating travels with the record so it reads on its own later, without
+  // needing the annotation, the file, or the review that raised it.
+  post({
+    type: "resolve-annotation",
+    finding: {
+      finding_id: item.finding_id,
+      node_id: item.node_id,
+      job_id: record.job_id || null,
+      check: record.category || null,
+      issue_key: issueKeyForFinding(item),
+      severity: record.severity || null,
+      rating: saved ? saved.rating : null,
+      note: feedbackNote(item.finding_id).trim(),
+    },
+  });
+}
+
+function renderReviewed() {
+  var decisions = annState.reviewedDecisions.filter(function (entry) {
+    return entry && entry.page_id === annState.pageId;
+  });
+  var count = decisions.length;
+  $("annotationsReviewedRow").style.display = count ? "" : "none";
+  var localCount = decisions.filter(function (entry) { return entry.stored_in !== "file"; }).length;
+  $("annotationsReviewedCount").textContent = count + " rejected" +
+    (localCount ? " · " + localCount + " only on this device" : "");
+  $("annotationsReviewedToggle").textContent = annState.showReviewed ? "Hide" : "Show";
+  var box = $("annotationsReviewedList");
+  box.style.display = count && annState.showReviewed ? "" : "none";
+  box.textContent = "";
+  if (!count || !annState.showReviewed) return;
+  decisions.forEach(function (entry) {
+    var card = document.createElement("div");
+    card.className = "ann-resolved-item";
+    var head = document.createElement("div");
+    head.className = "ann-head";
+    var name = document.createElement("span");
+    name.className = "ann-node";
+    name.textContent = entry.node_name || "Untitled layer";
+    head.appendChild(name);
+    var meta = document.createElement("span");
+    meta.className = "ann-index";
+    meta.textContent = "· " + (entry.stored_in === "file" ? "in this file" : "this device only");
+    head.appendChild(meta);
+    card.appendChild(head);
+    var message = document.createElement("div");
+    message.textContent = entry.message || "No finding text";
+    card.appendChild(message);
+    if (entry.reason) {
+      var reason = document.createElement("div");
+      reason.textContent = "Reason: " + entry.reason;
+      card.appendChild(reason);
+    }
+    var undo = document.createElement("button");
+    undo.className = "linkish";
+    undo.type = "button";
+    undo.textContent = "Undo";
+    undo.disabled = Boolean(findingActionKind(entry.finding_id));
+    undo.onclick = function () { changeReviewedDecision(entry, entry, true); };
+    card.appendChild(undo);
+    box.appendChild(card);
+  });
+}
+
+function renderResolved() {
+  var count = annState.resolved.length;
+  $("annotationsResolvedRow").style.display = count ? "" : "none";
+  var strandedCount = annState.resolved.filter(function (entry) { return entry.stored_in !== "file"; }).length;
+  $("annotationsResolvedCount").textContent = count + " resolved" +
+    (strandedCount ? " · " + strandedCount + " only on this device" : "");
+  $("annotationsResolvedToggle").textContent = annState.showResolved ? "Hide" : "Show";
+  var box = $("annotationsResolvedList");
+  box.style.display = count && annState.showResolved ? "" : "none";
+  box.textContent = "";
+  if (!count || !annState.showResolved) return;
+  annState.resolved.forEach(function (entry) {
+    var card = document.createElement("div");
+    card.className = "ann-resolved-item";
+
+    var head = document.createElement("div");
+    head.className = "ann-head";
+    var name = document.createElement("span");
+    name.className = "ann-node";
+    name.textContent = entry.node_name || "Untitled layer";
+    head.appendChild(name);
+    var meta = document.createElement("span");
+    meta.className = "ann-index";
+    var bits = [historyTimestamp(entry.resolved_at)];
+    if (entry.rating) bits.push(entry.rating === "helpful" ? "helpful" : "not helpful");
+    // Team-visible or stranded on this laptop — the difference decides
+    // whether this record can ever improve the checks.
+    bits.push(entry.stored_in === "file" ? "in this file" : "this device only");
+    meta.textContent = "· " + bits.join(" · ");
+    head.appendChild(meta);
+    card.appendChild(head);
+
+    var message = document.createElement("div");
+    message.textContent = entry.message || "No finding text";
+    card.appendChild(message);
+
+    if (entry.note) {
+      var note = document.createElement("div");
+      note.textContent = "Note: " + entry.note;
+      card.appendChild(note);
+    }
+
+    var undo = document.createElement("button");
+    undo.className = "linkish";
+    undo.type = "button";
+    undo.textContent = "Undo";
+    undo.title = "Restore this finding on the canvas";
+    undo.setAttribute("aria-label", "Restore this finding on the canvas");
+    undo.onclick = function () {
+      undo.disabled = true;
+      setAnnotationsStatus("Restoring finding…");
+      post({ type: "unresolve-annotation", findingId: entry.finding_id, nodeId: entry.node_id });
+    };
+    card.appendChild(undo);
+
+    box.appendChild(card);
+  });
+}
+
+// Usage events are opt-in and owned by whoever runs the backend. They go
+// through the backend's /events relay (set EVENTS_URL there), never straight
+// from this sandboxed iframe, and no endpoint or token ships in this bundle.
+// /health reports whether the relay is on; when it is off nothing is sent.
+// A row is only ever a convenience: the verdict is already in the Figma file
+// by the time an event is sent, so a failed POST loses nothing.
+
+/** Stable per device, so the table can tell one designer rating thirty
+ *  findings from thirty designers rating one each — which changes how the
+ *  data reads entirely. Regenerates if plugin storage is unavailable, which
+ *  is honest: without storage there is no stable identity to report. */
+function installId() {
+  if (!state.settings.installId) {
+    state.settings.installId = "i-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+    saveSettings();
+  }
+  return state.settings.installId;
+}
+
+function designCheckEvent(event, record, findingText) {
+  // Many event-intake schemas treat "optional" as "may be absent," not
+  // "may be null." `|| undefined` drops the key instead of nulling it, since
+  // JSON.stringify omits undefined values.
+  return {
+    event: event,
+    install_id: installId(),
+    plugin_build: UI_BUILD,
+    review_id: record.job_id || undefined,
+    // The column is an integer, which is the more useful shape anyway: it
+    // averages, where "helpful"/"not_helpful" would only ever be counted.
+    rating: record.rating === "helpful" ? 1 : record.rating === "not_helpful" ? -1 : undefined,
+    rating_reason: record.note || undefined,
+    client_ts: new Date().toISOString(),
+    finding_id: record.finding_id,
+    file_key: record.file_key || eventFileKey(),
+    page_name: record.page_name || state.pageName || undefined,
+    check_type: record.check || undefined,
+    severity: record.severity || undefined,
+    node_name: record.node_name || undefined,
+    finding_text: findingText || record.message || undefined,
+    raw: JSON.stringify(record),
+  };
+}
+
+function sendDesignCheckEvent(event, record, findingText) {
+  // Analytics must never break the action it describes.
+  try { postDesignCheckEvent(designCheckEvent(event, record, findingText)); }
+  catch (e) { console.warn("CritCheck: feedback not sent —", (e && e.message) || e); }
+}
+
+/** The finding fields every per-finding row needs, read from the card and the
+ *  finding index — for actions whose own message carries no record. */
+function findingEventRecord(item) {
+  var meta = annState.index[item.finding_id] || {};
+  return {
+    finding_id: item.finding_id,
+    node_id: item.node_id,
+    node_name: item.node_name,
+    job_id: meta.job_id || null,
+    check: meta.category || null,
+    issue_key: issueKeyForFinding(item),
+    severity: meta.severity || null,
+    message: item.message,
+  };
+}
+
+function eventFileKey() {
+  if (state.fileKey) return state.fileKey;
+  var match = String(state.fileUrl || "").match(/figma\.com\/(?:design|file|proto|board)\/([A-Za-z0-9_-]+)/);
+  return match ? match[1] : undefined;
+}
+
+/** How a run's scope was chosen, from the request that started it. */
+function scopeTypeOf(body) {
+  if (body.scopeStrategy) return body.scopeStrategy;
+  return Array.isArray(body.scopeNodeIds) && body.scopeNodeIds.length ? "selection" : "page";
+}
+
+/** Run-level rows: checks started, checks finished, findings posted, and
+ *  questions asked. They fill the table's run columns (mode, scope, status,
+ *  duration, tool calls, error category); counts ride in raw, which has no
+ *  columns of its own. Never the text of a question, custom check, PRD, or
+ *  instructions — only whether one was given. */
+function sendRunEvent(event, fields, details) {
+  // Analytics must never break the action it describes.
+  try { postDesignCheckEvent(runEventBody(event, fields, details)); }
+  catch (e) { console.warn("CritCheck: event not sent —", (e && e.message) || e); }
+}
+
+function runEventBody(event, fields, details) {
+  var body = {
+    event: event,
+    install_id: installId(),
+    plugin_build: UI_BUILD,
+    client_ts: new Date().toISOString(),
+    file_key: eventFileKey(),
+    page_name: state.pageName || undefined,
+  };
+  Object.keys(fields || {}).forEach(function (key) {
+    var value = fields[key];
+    if (value !== null && value !== undefined && value !== "") body[key] = value;
+  });
+  body.raw = JSON.stringify(details || {});
+  return body;
+}
+
+/** Reopening the plugin re-attaches to the last job and replays its ending,
+ *  so a run's finish and post would otherwise be recorded on every launch. */
+var RECORDED_RUNS_LIMIT = 100;
+function sendRunEventOnce(key, event, fields, details) {
+  var recorded = Array.isArray(state.settings.recordedRuns) ? state.settings.recordedRuns : [];
+  if (recorded.indexOf(key) >= 0) return;
+  state.settings.recordedRuns = recorded.concat(key).slice(-RECORDED_RUNS_LIMIT);
+  saveSettings();
+  sendRunEvent(event, fields, details);
+}
+
+function postDesignCheckEvent(body) {
+  // Off unless the backend operator configured an events endpoint.
+  if (!state.eventsEnabled) return;
+  api("/events", { method: "POST", body: body, timeoutMs: 8000 }).catch(function (e) {
+    // Deliberately silent. Surfacing this would teach designers to distrust a
+    // control that did in fact save their verdict.
+    console.warn("CritCheck: feedback not sent —", (e && e.message) || e);
+  });
+}
+
+/** A rejection record speaks in decision terms (category, reason); the events
+ *  table speaks in the resolve record's (check, note). Run and severity come
+ *  from the finding index, which the rejection record does not carry. The
+ *  copied annotation is left out — it duplicates the message and bloats raw. */
+function rejectionEventRecord(record) {
+  var meta = annState.index[record.finding_id] || {};
+  return {
+    finding_id: record.finding_id,
+    node_id: record.node_id,
+    node_name: record.node_name,
+    file_key: record.file_key,
+    page_id: record.page_id,
+    job_id: meta.job_id || null,
+    check: record.category,
+    issue_key: record.issue_key,
+    severity: meta.severity || null,
+    message: record.message,
+    note: record.reason,
+    decided_at: record.decided_at,
+    stored_in: record.stored_in,
+  };
+}
+
+function receiveAnnotations(items, pageId) {
+  annState.items = (Array.isArray(items) ? items : []).filter(function (item) {
+    return item && item.finding_id && item.node_id;
+  });
+  if (pageId && annState.pageId && pageId !== annState.pageId) {
+    annState.openId = null;
+    annState.focusId = null;
+    annState.actionQueue = []; // waiting actions were for the page left behind
+  }
+  if (pageId) annState.pageId = pageId;
+  annState.scanned = true;
+  annState.scannedAt = Date.now();
+  if (annState.openId && !findAnnotation(annState.openId)) annState.openId = null;
+  renderAnnotations();
+}
+
+// ---------- run / poll ----------
+var TOOL_LABELS = {
+  figma_status: "Checking Figma token",
+  figma_list_frames: "Indexing frames",
+  figma_read_prototype: "Reading prototype connections",
+  figma_list_versions: "Reading version history",
+  figma_diff: "Diffing against baseline",
+  figma_read_page: "Reading frames",
+  figma_screenshot: "Rendering screenshots",
+  figma_stage_annotations: "Preparing findings",
+  Task: "Starting parallel review",
+  Agent: "Running parallel review",
+  Skill: "Loading review workflow",
+  Read: "Reading project files",
+  ToolSearch: "Finding available tools",
+  Glob: "Listing project files",
+  Grep: "Searching project files",
+  Bash: "Running project command",
+  TodoWrite: "Updating review plan",
+  WebFetch: "Fetching web page",
+  WebSearch: "Searching the web",
+};
+
+// Honest coarse phases inferred from what the run has touched so far — a
+// AI review has no true % complete, but the stage it's in is knowable.
+function phaseOf(events, modes, mode) {
+  var activeModes = normaliseModes(modes, mode);
+  var activeMode = activeModes[0];
+  var seen = {};
+  events.forEach(function (e) { seen[e.tool] = true; });
+  if (seen.figma_stage_annotations) return "Preparing findings";
+  if (seen.Task || seen.Agent || seen.figma_screenshot || seen.figma_read_page) {
+    if (activeMode === "ask_about_this_file") return "Answering from the file";
+    if (activeModes.length > 1) return "Running selected checks";
+    if (activeMode === "copy_check") return "Checking every authored string";
+    if (activeMode === "state_check") return "Building state coverage";
+    return "Reviewing frames";
+  }
+  if (seen.figma_list_frames || seen.figma_diff || seen.figma_list_versions) return "Reading the file";
+  return activeMode === "ask_about_this_file" ? "Understanding your question" : "Warming up";
+}
+
+function isQuestionJob(job) {
+  return !!(job && (job.mode === "ask_about_this_file" ||
+    (Array.isArray(job.modes) && job.modes.includes("ask_about_this_file")))) ||
+    thread.mode === "ask_about_this_file" || thread.kind === "ask";
+}
+
+function renderRunDestination(questionJob) {
+  var destination = $("runDestination");
+  var text = questionJob
+    ? "Your question is sent to CritCheck to answer using this Figma file."
+    : "Reviewing this Figma file.";
+  destination.textContent = text;
+  destination.style.display = "";
+}
+
+var pendingHistoryRead = null;
+function loadReviewHistory() {
+  return new Promise(function (resolve, reject) {
+    var requestId = "history-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+    var timeout = setTimeout(function () {
+      pendingHistoryRead = null;
+      reject(new Error("Could not load review history. Try again."));
+    }, 20000);
+    pendingHistoryRead = {
+      requestId: requestId,
+      resolve: function (history) { clearTimeout(timeout); pendingHistoryRead = null; resolve(history); },
+      reject: function (error) { clearTimeout(timeout); pendingHistoryRead = null; reject(error); },
+    };
+    post({ type: "load-review-history", requestId: requestId });
+  });
+}
+
+function startRun() {
+  if ($("runBanner").style.display !== "none" || poll.cancelRequested) return;
+  $("formError").style.display = "none";
+  var body;
+  try { body = buildRequest(); }
+  catch (e) {
+    $("formError").textContent = e.message;
+    $("formError").style.display = "block";
+    if (selectedModes().includes(CUSTOM_CHECK_MODE) && !$("customCheckPrompt").value.trim()) $("customCheckPrompt").focus();
+    return;
+  }
+
+  $("runBtn").disabled = true;
+  $("runBtn").classList.add("is-busy");
+  $("runBtn").textContent = "Loading review history…";
+  $("runBtn").setAttribute("aria-busy", "true");
+  loadReviewHistory().then(function (history) {
+    body.reviewedDecisions = history.reviewedDecisions;
+    body.resolvedFindings = history.resolvedFindings;
+    $("runBtn").textContent = "Starting check…";
+    return api("/jobs", { method: "POST", body: body });
+  }).then(function (r) {
+    sendRunEvent("check_started", {
+      review_id: r.jobId,
+      mode: body.modes.join(","),
+      scope_type: scopeTypeOf(body),
+      status: "started",
+    }, {
+      source: "new_check",
+      checks: body.modes,
+      levels: body.levels,
+      scope_node_count: (body.scopeNodeIds || []).length,
+      has_custom_check: Boolean(body.customCheckPrompt),
+      has_additional_instructions: Boolean(body.additionalInstructions),
+      has_prd: Boolean(body.prd),
+      rejected_history_count: (body.reviewedDecisions || []).length,
+      resolved_history_count: (body.resolvedFindings || []).length,
+    });
+    renderPendingAnnotations([]);
+    resetThread("review", body.modes, body.levels);
+    if (body.customCheckPrompt) appendThread("user", body.customCheckPrompt, r.jobId);
+    saveCurrentJob(r.jobId, body.modes);
+    attachToJob(r.jobId, body.area);
+  }).catch(function (e) {
+    $("formError").textContent = "Couldn't start the review: " + e.message;
+    $("formError").style.display = "block";
+  }).finally(function () {
+    $("runBtn").classList.remove("is-busy");
+    $("runBtn").setAttribute("aria-busy", "false");
+    renderMode();
+  });
+}
+
+// `area` is what we just sent, so the scope shows instantly rather than waiting
+// on the first poll — the whole point is catching a wrong scope early. Restored
+// jobs pass nothing and pick it up from the backend a moment later.
+function attachToJob(jobId, area, options) {
+  if (!lastSavedJob || lastSavedJob.jobId !== jobId || !jobBelongsToCurrentFile(lastSavedJob)) return;
+  poll.fileIdentity = {
+    fileKey: reviewFileKey(lastSavedJob), fileUrl: lastSavedJob.fileUrl,
+    fileName: lastSavedJob.fileName, pageName: lastSavedJob.pageName,
+  };
+  options = options || {};
+  poll.jobId = jobId;
+  poll.misses = 0;
+  poll.scopeCheckedKey = null;
+  renderRunningQuestion();
+  var questionJob = thread.mode === "ask_about_this_file" || thread.kind === "ask" ||
+    (lastSavedJob && lastSavedJob.mode === "ask_about_this_file");
+  setCancelRequested(false, questionJob);
+  renderRunDestination(questionJob);
+  if (questionJob) showFollowupToast("Question sent", null, null, "done");
+  else hideFollowupToast();
+  showPanel("form");
+  showRunBanner(true);
+  // A live run supersedes any saved-review card from the previous session.
+  // Keeping both visible makes the old conversation look like the current
+  // result and creates contradictory empty-state copy below it.
+  $("reviewCard").style.display = "none";
+  // Watch progress alongside whatever is already on the canvas.
+  if (options.selectTab !== false) showFormTab("annotations");
+  $("runStatus").textContent = "Starting…";
+  $("feed").innerHTML = "";
+  $("reviewers").innerHTML = "";
+  $("reviewers").style.display = "none";
+  // Re-attaching to a job after reopening the plugin starts from zero, which now
+  // replays the run's whole trace instead of only its last 50 steps.
+  poll.events = [];
+  poll.cursor = 0;
+  poll.dropped = 0;
+  renderScope(area);
+  resetScopeDrift();
+  renderNotices("runNotices", null);
+  renderNotices("resultNotices", null);
+  $("runError").style.display = "none";
+  tick();
+  poll.timer = setInterval(tick, 5000);
+  poll.ticker = setInterval(renderElapsed, 1000);
+}
+
+function tick() {
+  var jobId = poll.jobId;
+  if (!jobId) return;
+  api("/jobs/" + jobId + "?since=" + poll.cursor).then(function (job) {
+    if (poll.jobId !== jobId) return;
+    poll.misses = 0;
+    renderJob(job);
+    if (job.status === "done" || job.status === "error" || job.status === "canceled") finishRun(job);
+  }).catch(function (e) {
+    if (poll.jobId !== jobId) return;
+    if (e.status === 404) {
+      stopPolling();
+      if (thread.messages.length) {
+        poll.jobId = null;
+        $("replyRow").style.display = "none";
+        saveCurrentJob(null, thread.modes, thread.mode);
+        showSavedConversation("Conversation saved · backend session expired");
+      } else {
+        $("runError").textContent = "The backend restarted and lost this job. Start again.";
+        $("runError").style.display = "block";
+        $("runStatus").textContent = "Lost";
+        post({ type: "save-last-job", job: null });
+      }
+      return;
+    }
+    poll.misses++;
+    if (poll.misses >= 2) {
+      $("runStatus").textContent = "Reconnecting to backend…";
+    }
+  });
+}
+
+// ---------- scope reporting ----------
+// The skill states its scope in the final summary, alongside staged annotations.
+// These two together answer "is this reviewing the right thing?" while the
+// Cancel button still saves something: the requested scope immediately, and the
+// nodes actually being read as soon as the first Figma call goes out.
+function renderScope(area) {
+  var text = String(area || "").trim();
+  $("runScope").style.display = text ? "block" : "none";
+  $("runScopeText").textContent = text ? "Reviewing " + text : "";
+}
+
+var scopeDrift = { outside: [], pageWide: false, pageWideBy: null };
+
+function renderScopeDrift() {
+  var box = $("runScopeDrift");
+  var lines = [];
+  // Naming the culprit matters: one wandering fan-out reviewer is a different
+  // problem from the orchestrator having taken the wrong scope from the start.
+  if (scopeDrift.pageWide) {
+    lines.push((scopeDrift.pageWideBy ? "letting a reviewer read" : "reading") +
+      " the whole page, not just your selection");
+  }
+  if (scopeDrift.outside.length) {
+    lines.push("also reading " + scopeDrift.outside.map(function (n) {
+      return '"' + n.name + '"';
+    }).join(", "));
+  }
+  box.style.display = lines.length ? "block" : "none";
+  box.textContent = lines.length
+    ? "⚠️ This run is " + lines.join(", and ") + ". Cancel below if that's wrong."
+    : "";
+}
+
+function resetScopeDrift() {
+  scopeDrift = { outside: [], pageWide: false, pageWideBy: null };
+  renderScopeDrift();
+}
+
+// Only the plugin's main thread can resolve a node id to its top-level frame,
+// so the comparison happens there. Re-asking on every 5s poll would be pure
+// noise — the read list only grows.
+function checkScopeDrift(job) {
+  var scopeIds = job.scopeNodeIds || [];
+  if (!scopeIds.length) return; // page/custom scope has no selection to drift from
+  if (job.pageWideRead && !scopeDrift.pageWide) {
+    scopeDrift.pageWide = true;
+    scopeDrift.pageWideBy = job.pageWideReadBy || null;
+    renderScopeDrift();
+  }
+  var readIds = job.readNodeIds || [];
+  if (!readIds.length) return;
+  var key = readIds.join(",");
+  if (key === poll.scopeCheckedKey) return;
+  poll.scopeCheckedKey = key;
+  post({ type: "check-scope", scopeIds: scopeIds, readIds: readIds });
+}
+
+// Backend warnings the run survived — a model substitution is the one that
+// matters, since a silently downgraded review still reads like a finished one.
+function renderNotices(id, notices) {
+  var box = $(id);
+  var list = notices || [];
+  box.style.display = list.length ? "block" : "none";
+  box.innerHTML = list.map(function (text) {
+    return "<div>⚠️ " + String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</div>";
+  }).join("");
+}
+
+function compactTokens(total) {
+  if (!total) return "";
+  return total >= 1000 ? (total / 1000).toFixed(total >= 10000 ? 0 : 1) + "k" : String(total);
+}
+
+// The backend reports each fan-out subagent's own progress line, written by the
+// model doing the work ("Checking every string in Settings") — far better than
+// anything a tool name can be mapped to. Reviewers are numbered by start order,
+// because the SDK's subagent_type ("general-purpose") means nothing to a
+// designer; the raw type stays in the technical detail.
+function renderReviewers(job) {
+  var box = $("reviewers");
+  var tasks = job.tasks || [];
+  if (!tasks.length) {
+    box.style.display = "none";
+    box.innerHTML = "";
+    return;
+  }
+  var active = tasks.filter(function (t) { return !t.endedAt; }).length;
+  var rows = tasks.map(function (task, i) {
+    var done = !!task.endedAt;
+    var doing = task.description || (done ? "Finished" : "Starting…");
+    var tokens = task.usage ? compactTokens(task.usage.totalTokens) : "";
+    return '<div class="reviewer' + (done ? " finished" : "") + '">' +
+      '<span class="who">' + (done ? "✓" : "▸") + " Reviewer " + (i + 1) + "</span>" +
+      '<span class="doing">' + escapeHtml(doing) + "</span>" +
+      (tokens ? '<span class="cost">' + tokens + "</span>" : "") +
+      "</div>";
+  });
+  var noun = tasks.length === 1 ? " reviewer" : " reviewers";
+  box.innerHTML = '<div class="reviewers-label">' +
+    (active ? active + " of " + tasks.length + noun + " working" : tasks.length + noun + " finished") +
+    "</div>" + rows.join("");
+  box.style.display = "block";
+}
+
+// Fold this poll's new events into the local trace. A gap means the run outran
+// the backend's buffer, so what came back replaces the tail rather than being
+// appended to a list it no longer continues.
+function mergeEvents(job) {
+  var incoming = job.events || [];
+  if (job.eventsGap) {
+    poll.events = incoming.slice();
+    poll.dropped = job.eventsDropped || 0;
+  } else if (incoming.length) {
+    poll.events = poll.events.concat(incoming);
+  }
+  if (typeof job.eventCursor === "number") poll.cursor = job.eventCursor;
+  return poll.events;
+}
+
+function renderJob(job) {
+  poll.startedAt = job.startedAt || job.createdAt || poll.startedAt;
+  renderNotices("runNotices", job.notices);
+  if (job.area) renderScope(job.area);
+  checkScopeDrift(job);
+  var events = mergeEvents(job);
+  if ((poll.cancelRequested || job.cancelRequestedAt) && !job.endedAt) {
+    setCancelRequested(true, isQuestionJob(job));
+    $("runStatus").textContent = isQuestionJob(job) ? "Canceling question…" : "Canceling review…";
+  } else if (job.status === "queued") {
+    var queued = isQuestionJob(job) ? "Question waiting to start" : "Check waiting to start";
+    $("runStatus").textContent = queued + (job.queuePosition ? " (#" + job.queuePosition + ")" : "") + "…";
+  } else if (job.status === "running") {
+    // Fan-out calls are split out: a ticking total that is all subagent work
+    // reads as the orchestrator being busy when it is only waiting.
+    var counts = (job.toolCalls || 0) + " tool calls";
+    if (job.fanoutCalls) counts += " (" + job.fanoutCalls + " by reviewers)";
+    if (job.failedCalls) counts += ", " + job.failedCalls + " failed";
+    $("runStatus").textContent = (isQuestionJob(job) ? "Processing question — " : "") +
+      phaseOf(events, job.modes, job.mode) + " — " + counts;
+  }
+  renderReviewers(job);
+  var lines = [];
+  for (var i = 0; i < events.length; i++) {
+    var event = events[i];
+    // Every event gets a line — an unmapped tool still proves liveness.
+    var label = TOOL_LABELS[event.tool] || "Working (" + event.tool + ")";
+    // A reviewer's call and the orchestrator's own call are different work, so
+    // they must not collapse into one counted line.
+    var by = event.subagentType ? "reviewer" : "main";
+    var last = lines[lines.length - 1];
+    if (last && last.label === label && last.by === by) {
+      last.n++;
+      last.detail = event.detail || last.detail;
+      if (event.ok === false) last.failed++;
+    } else {
+      lines.push({ label: label, n: 1, by: by, detail: event.detail || "", failed: event.ok === false ? 1 : 0 });
+    }
+  }
+  lines = lines.slice(-6);
+  // A truncated trace must say so. Without this, a run that overran the
+  // backend's buffer renders as one that has barely started.
+  var dropped = poll.dropped
+    ? '<div class="muted">… ' + poll.dropped + " earlier steps not shown</div>"
+    : "";
+  $("feed").innerHTML = dropped + lines.map(function (l, i) {
+    var current = i === lines.length - 1;
+    // What the call was actually asked to do rides on the line you're watching;
+    // older lines stay terse so the feed doesn't turn into a wall.
+    var detail = current && l.detail ? ' <span class="muted">· ' + escapeHtml(l.detail) + "</span>" : "";
+    return '<div class="' + (current ? "current" : "") + '">' +
+      (l.failed ? "⚠ " : current ? "▸ " : "✓ ") + (l.by === "reviewer" ? "↳ " : "") +
+      escapeHtml(l.label) + (l.n > 1 ? " ×" + l.n : "") +
+      (l.failed ? ' <span class="muted">· ' + l.failed + " failed</span>" : "") +
+      detail + "</div>";
+  }).join("");
+}
+
+function renderElapsed() {
+  if (!poll.startedAt) return;
+  var s = Math.max(0, Math.round((Date.now() - poll.startedAt) / 1000));
+  $("elapsed").textContent = "· " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
+
+// Minimal markdown for the review summary: headings, bullets, GFM-style tables,
+// and bold/italic/inline code. Input is escaped FIRST, so innerHTML only ever
+// sees our tags.
+function renderMarkdown(md) {
+  // Some evaluator responses wrap each structured text section in a
+  // ```text ... ``` fence. These are presentation wrappers, not code, so
+  // remove only text/Markdown fences before parsing the content. Without this
+  // step the backticks are escaped and appear literally in the plugin.
+  function unwrapTextFences(value) {
+    var inTextFence = false;
+    return String(value || "").split("\n").filter(function (line) {
+      var fence = line.match(/^\s*```(text|plaintext|plain|markdown|md)\s*$/i);
+      if (!inTextFence && fence) {
+        inTextFence = true;
+        return false;
+      }
+      if (inTextFence && /^\s*```\s*$/.test(line)) {
+        inTextFence = false;
+        return false;
+      }
+      return true;
+    }).join("\n");
+  }
+  var esc = unwrapTextFences(md).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  function inline(s) {
+    return s
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+  }
+  function tableCells(line) {
+    var value = line.trim();
+    if (value.charAt(0) === "|") value = value.slice(1);
+    if (value.charAt(value.length - 1) === "|") value = value.slice(0, -1);
+    var cells = [], cell = "";
+    for (var i = 0; i < value.length; i++) {
+      if (value.charAt(i) === "\\" && value.charAt(i + 1) === "|") {
+        cell += "|";
+        i++;
+      } else if (value.charAt(i) === "|") {
+        cells.push(cell.trim());
+        cell = "";
+      } else {
+        cell += value.charAt(i);
+      }
+    }
+    cells.push(cell.trim());
+    return cells;
+  }
+  function tableAlignments(line) {
+    var cells = tableCells(line);
+    var alignments = [];
+    for (var i = 0; i < cells.length; i++) {
+      var marker = cells[i].replace(/\s/g, "");
+      if (!/^:?-{3,}:?$/.test(marker)) return null;
+      alignments.push(marker.charAt(0) === ":" && marker.charAt(marker.length - 1) === ":"
+        ? "center"
+        : marker.charAt(marker.length - 1) === ":" ? "right" : "left");
+    }
+    return alignments;
+  }
+  function isTableStart(lines, index) {
+    if (index + 1 >= lines.length || lines[index].indexOf("|") === -1) return false;
+    var header = tableCells(lines[index]);
+    var alignments = tableAlignments(lines[index + 1]);
+    return !!alignments && alignments.length === header.length;
+  }
+  function tableCell(tag, value, alignment) {
+    return "<" + tag + (alignment !== "left" ? ' style="text-align:' + alignment + '"' : "") + ">" +
+      inline(value) + "</" + tag + ">";
+  }
+  var out = [], list = false;
+  var lines = esc.split("\n");
+  for (var index = 0; index < lines.length; index++) {
+    var ln = lines[index];
+    var m;
+    if (isTableStart(lines, index)) {
+      if (list) { out.push("</ul>"); list = false; }
+      var header = tableCells(ln);
+      var alignments = tableAlignments(lines[index + 1]);
+      var head = header.map(function (cell, cellIndex) {
+        return tableCell("th", cell, alignments[cellIndex]);
+      }).join("");
+      var rows = [];
+      index += 2;
+      while (index < lines.length && lines[index].trim() && lines[index].indexOf("|") !== -1) {
+        var cells = tableCells(lines[index]);
+        if (cells.length !== header.length) break;
+        rows.push("<tr>" + cells.map(function (cell, cellIndex) {
+          return tableCell("td", cell, alignments[cellIndex]);
+        }).join("") + "</tr>");
+        index++;
+      }
+      index--;
+      out.push('<div class="markdown-table-wrap" role="region" aria-label="Table" tabindex="0"><table><thead><tr>' +
+        head + "</tr></thead><tbody>" + rows.join("") + "</tbody></table></div>");
+      continue;
+    }
+    if ((m = ln.match(/^\s*[-•*] (.*)/))) {
+      if (!list) { out.push("<ul>"); list = true; }
+      out.push("<li>" + inline(m[1]) + "</li>");
+      continue;
+    }
+    if (list) { out.push("</ul>"); list = false; }
+    if ((m = ln.match(/^#{1,4} (.*)/))) { out.push("<h4>" + inline(m[1]) + "</h4>"); continue; }
+    if (ln.trim()) out.push("<p>" + inline(ln) + "</p>");
+  }
+  if (list) out.push("</ul>");
+  return out.join("");
+}
+
+/** Offer only the levels above what has already been requested. Hidden for an
+ *  Ask (it never staged anything), for a job the backend can no longer resume,
+ *  and once everything has been asked for. */
+function renderPostMore(job) {
+  var row = $("postMoreRow");
+  var current = LEVEL_LADDER.indexOf(thread.levels || "");
+  var isReview = thread.kind !== "ask" && thread.mode !== "ask_about_this_file";
+  var replyable = Boolean(job && job.status === "done" && job.canReply);
+  if (!replyable || !isReview || current < 0 || current >= LEVEL_LADDER.length - 1) {
+    row.style.display = "none";
+    return;
+  }
+  var select = $("postMoreLevels");
+  select.textContent = "";
+  for (var i = current + 1; i < LEVEL_LADDER.length; i++) {
+    var option = document.createElement("option");
+    option.value = LEVEL_LADDER[i];
+    option.textContent = LEVEL_LABELS[LEVEL_LADDER[i]];
+    select.appendChild(option);
+  }
+  $("postMoreStatus").style.display = "none";
+  row.style.display = "";
+}
+
+function postMoreFindings() {
+  var levels = $("postMoreLevels").value;
+  if (!levels || !poll.jobId || $("postMoreBtn").disabled) return;
+  $("postMoreBtn").disabled = true;
+  $("postMoreStatus").textContent = "Asking the review to post the rest…";
+  $("postMoreStatus").style.display = "";
+  // Deliberately the same "Requested severity levels:" phrasing the initial
+  // prompt uses, and an explicit instruction not to start over — the session
+  // still holds everything it read the first time.
+  var text = "Post the findings you held back.\n\n" +
+    "Requested severity levels: " + levels + ".\n\n" +
+    "Stage and post every finding at those levels for the same scope you just " +
+    "reviewed, including the ones you described in your summary but did not " +
+    "annotate. Do not re-run the checks from scratch — reuse the evidence you " +
+    "already gathered.";
+  var parentJobId = poll.jobId;
+  api("/jobs/" + poll.jobId + "/reply", { method: "POST", body: { text: text } }).then(function (r) {
+    sendRunEvent("check_started", {
+      review_id: r.jobId,
+      mode: normaliseModes(thread.modes, thread.mode).join(","),
+      status: "started",
+    }, { source: "post_more", parent_review_id: parentJobId, levels: levels });
+    thread.levels = levels;
+    appendThread("user", text, r.jobId);
+    saveCurrentJob(r.jobId, thread.modes, thread.mode);
+    $("postMoreStatus").style.display = "none";
+    attachToJob(r.jobId); // same polling and the same auto-apply on completion
+  }).catch(function (e) {
+    $("postMoreStatus").textContent = "Couldn't ask for the rest: " + e.message;
+  }).finally(function () { $("postMoreBtn").disabled = false; });
+}
+
+/** True once a review has actually answered — what "Back to review" returns to. */
+function hasFinishedReview() {
+  return thread.messages.some(function (message) { return message.role === "assistant"; });
+}
+
+function recordRunFinished(job, questionJob) {
+  var started = job.startedAt || job.createdAt;
+  sendRunEventOnce("finished:" + job.id, questionJob ? "question_finished" : "check_finished", {
+    review_id: job.id,
+    mode: jobModes(job).join(","),
+    status: job.status, // done, error, or canceled
+    duration_ms: started && job.endedAt ? Math.max(0, job.endedAt - started) : undefined,
+    tool_call_count: typeof job.toolCalls === "number" ? job.toolCalls : undefined,
+    error_category: job.status === "error" ? (job.errorCategory || "unknown") : undefined,
+  }, {
+    kind: job.kind || null,
+    review_pass: job.reviewPass || null,
+    findings_staged: Array.isArray(job.pendingAnnotations) ? job.pendingAnnotations.length : 0,
+    queue_ms: job.startedAt && job.createdAt ? Math.max(0, job.startedAt - job.createdAt) : null,
+    fanout_calls: job.fanoutCalls || 0,
+    failed_tool_calls: job.failedCalls || 0,
+    recoveries: job.recoveries || 0,
+    model: job.model || null,
+    cost_usd: typeof job.costUsd === "number" ? job.costUsd : null,
+    error: job.error ? String(job.error).slice(0, 300) : null,
+  });
+}
+
+function completedRunLabel(job, questionJob, labels, hasFindings) {
+  if (questionJob) return "Answer from this Figma file" + (job.partial ? " — visual evidence limited" : "");
+  return labels + (job.partial ? " finished with limited visual evidence" : " finished") +
+    (hasFindings ? " — adding findings to this file" : "");
+}
+
+function finishRun(job) {
+  var questionJob = isQuestionJob(job);
+  recordRunFinished(job, questionJob);
+  setCancelRequested(false, questionJob);
+  stopPolling();
+  showRunBanner(false);
+  renderNotices("resultNotices", job.notices);
+  var modes = jobModes(job);
+  if (!modes.length) modes = normaliseModes(thread.modes, thread.mode);
+  thread.modes = modes;
+  thread.mode = modes.length === 1 ? modes[0] : null;
+  $("replyRow").style.display = job.status === "done" && job.canReply ? "block" : "none";
+  renderPostMore(job);
+  renderAnnotationsCount();
+  if (job.status === "done") {
+    if (questionJob) showFollowupToast("Answer ready", "View answer", jumpToFollowupAnswer, "done", 7000);
+    appendThread("assistant", job.result || "(no answer returned)", job.id);
+    renderPendingAnnotations(job.pendingAnnotations || []);
+    saveCurrentJob(job.id, modes, job.mode, readyAnnotations);
+    $("historySaveStatus").className = "hint";
+    $("historySaveStatus").textContent = "Saving feedback to History…";
+    $("historySaveStatus").style.display = "block";
+    persistHistory("done", job);
+    showReviewCard(completedRunLabel(job, questionJob, modeLabels(modes, job.mode), readyAnnotations.length));
+    post({
+      type: "notify",
+      message: job.partial ? "CritCheck finished with limited visual evidence"
+        : thread.mode === "ask_about_this_file" ? "Your Figma answer is ready" : "CritCheck finished — adding findings",
+    });
+    applyPendingAnnotations();
+  } else if (job.status === "canceled") {
+    if (questionJob) showFollowupToast("Question canceled", null, null, "error");
+    renderPendingAnnotations([]);
+    saveCurrentJob(job.id, modes, job.mode);
+    $("resultBox").textContent = (questionJob ? "Question canceled after " : "Canceled after ") +
+      (job.toolCalls || 0) + " tool calls. This Figma file was not changed.";
+    $("reviewSummary").open = true;
+    showReviewCard(questionJob ? "Question canceled" : "Review canceled");
+  } else {
+    if (questionJob) showFollowupToast("Couldn't answer the question", null, null, "error", 5000);
+    renderPendingAnnotations([]);
+    saveCurrentJob(job.id, modes, job.mode);
+    $("resultBox").textContent = job.error || "Unknown error — check the backend logs.";
+    $("reviewSummary").open = true;
+    showReviewCard(questionJob ? "Question failed" : "Review failed");
+    post({
+      type: "notify",
+      message: questionJob ? "Question failed — see plugin for details" : "CritCheck failed — see plugin for details",
+      error: true,
+    });
+  }
+}
+
+function setCancelRequested(requested, questionJob) {
+  poll.cancelRequested = requested;
+  var button = $("cancelBtn");
+  var isQuestion = typeof questionJob === "boolean" ? questionJob : isQuestionJob(null);
+  button.disabled = requested;
+  button.textContent = requested
+    ? (isQuestion ? "Canceling question…" : "Canceling review…")
+    : (isQuestion ? "Cancel question" : "Cancel review");
+  button.setAttribute("aria-busy", requested ? "true" : "false");
+  renderMode();
+}
+
+function cancelRun() {
+  if (!poll.jobId || poll.cancelRequested) return;
+  setCancelRequested(true);
+  $("runStatus").textContent = isQuestionJob(null) ? "Canceling question…" : "Canceling review…";
+  $("runError").style.display = "none";
+  api("/jobs/" + poll.jobId + "/cancel", { method: "POST" }).then(function (job) {
+    renderJob(job);
+    if (job.status === "done" || job.status === "error" || job.status === "canceled") finishRun(job);
+  }).catch(function (e) {
+    setCancelRequested(false);
+    $("runStatus").textContent = "Review may still be running";
+    $("runError").textContent = "Couldn't confirm cancellation. Try again: " + e.message;
+    $("runError").style.display = "block";
+  });
+}
+
+function stopPolling() {
+  clearInterval(poll.timer);
+  clearInterval(poll.ticker);
+  poll.timer = poll.ticker = null;
+}
+
+var TOP_TABS = ["design", "findings", "settings"];
+var DESIGN_TABS = ["review", "question"];
+var FINDINGS_TABS = ["annotations", "history"];
+
+function tabId(group, name) {
+  if (group === "top") {
+    return name === "design" ? "designCheckTopTab" : name === "findings" ? "findingsTopTab" : "settingsTopTab";
+  }
+  if (group === "findings") return name === "history" ? "historyTab" : "annotationsTab";
+  return name === "question" ? "questionTab" : "reviewTab";
+}
+
+function tabNames(group) {
+  return group === "top" ? TOP_TABS : group === "findings" ? FINDINGS_TABS : DESIGN_TABS;
+}
+
+function showTopLevelTab(which, moveFocus) {
+  var active = TOP_TABS.indexOf(which) >= 0 ? which : "design";
+  $("designCheckPanel").style.display = active === "design" ? "block" : "none";
+  $("findingsPanel").style.display = active === "findings" ? "block" : "none";
+  $("settingsPanel").style.display = active === "settings" ? "block" : "none";
+  TOP_TABS.forEach(function (name) {
+    var tab = $(tabId("top", name));
+    tab.setAttribute("aria-selected", name === active ? "true" : "false");
+    tab.tabIndex = name === active ? 0 : -1;
+  });
+  if (moveFocus) $(tabId("top", active)).focus();
+}
+
+function showDesignTab(which, moveFocus) {
+  var active = DESIGN_TABS.indexOf(which) >= 0 ? which : "review";
+  $("reviewTabPanel").style.display = active === "review" ? "block" : "none";
+  $("questionTabPanel").style.display = active === "question" ? "block" : "none";
+  DESIGN_TABS.forEach(function (name) {
+    var tab = $(tabId("design", name));
+    tab.setAttribute("aria-selected", name === active ? "true" : "false");
+    tab.tabIndex = name === active ? 0 : -1;
+  });
+  if (moveFocus) $(tabId("design", active)).focus();
+}
+
+function showFindingsTab(which, moveFocus) {
+  var active = FINDINGS_TABS.indexOf(which) >= 0 ? which : "annotations";
+  $("annotationsTabPanel").style.display = active === "annotations" ? "block" : "none";
+  $("historyPanel").style.display = active === "history" ? "block" : "none";
+  FINDINGS_TABS.forEach(function (name) {
+    var tab = $(tabId("findings", name));
+    tab.setAttribute("aria-selected", name === active ? "true" : "false");
+    tab.tabIndex = name === active ? 0 : -1;
+  });
+  if (moveFocus) $(tabId("findings", active)).focus();
+  // The canvas can change while a different tab is showing — someone deletes a
+  // frame, or a teammate's annotations sync in — so re-read on entry.
+  if (active === "annotations") requestAnnotationList();
+}
+
+function showFormTab(which, moveFocus) {
+  if (which === "annotations" || which === "history") {
+    showTopLevelTab("findings");
+    showFindingsTab(which, moveFocus);
+    return;
+  }
+  showTopLevelTab("design");
+  showDesignTab(which, moveFocus);
+}
+
+function handleTabKeydown(event) {
+  var group = event.currentTarget.dataset.tabGroup;
+  var names = tabNames(group);
+  var currentIndex = names.indexOf(event.currentTarget.dataset.tabName);
+  var nextIndex = currentIndex;
+  if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIndex = (currentIndex + 1) % names.length;
+  else if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIndex = (currentIndex + names.length - 1) % names.length;
+  else if (event.key === "Home") nextIndex = 0;
+  else if (event.key === "End") nextIndex = names.length - 1;
+  else return;
+  event.preventDefault();
+  var next = names[nextIndex];
+  if (group === "top") {
+    showTopLevelTab(next, true);
+    if (next === "design") showDesignTab("review");
+    if (next === "findings") showFindingsTab("annotations");
+  } else if (group === "findings") {
+    showTopLevelTab("findings");
+    showFindingsTab(next, true);
+  } else {
+    showTopLevelTab("design");
+    showDesignTab(next, true);
+  }
+}
+
+function showPanel(which) {
+  if (which === "ask") {
+    showFormTab("question");
+  } else if (which === "history") {
+    showTopLevelTab("findings");
+    showFindingsTab("history");
+  } else if (which === "settings") {
+    showTopLevelTab("settings");
+  } else {
+    showTopLevelTab("design");
+  }
+}
+
+function showRunBanner(active) {
+  $("runBanner").style.display = active ? "block" : "none";
+  if (!active) {
+    setRunDetails(false);
+    $("runDestination").textContent = "";
+    $("runDestination").style.display = "none";
+  }
+  renderMode();
+}
+
+function setRunDetails(open) {
+  $("runDetails").style.display = open ? "block" : "none";
+  $("runDetailsToggle").textContent = open ? "Hide details" : "Show details";
+  $("runDetailsToggle").setAttribute("aria-expanded", open ? "true" : "false");
+}
+
+/** The first-open landing page is always New check. Existing findings and a
+ *  restored conversation remain available in Findings, but prior work must
+ *  not hijack the entry point for a new visit. */
+function defaultFormTab() {
+  return "review";
+}
+
+// ---------- wiring ----------
+window.onmessage = function (event) {
+  var msg = event.data.pluginMessage;
+  if (!msg) return;
+  if (msg.type === "state") {
+    var firstState = !hasReceivedInitialState;
+    var changedPage = Boolean(msg.pageId && annState.pageId && msg.pageId !== annState.pageId);
+    if (changedPage) {
+      annState.items = [];
+      annState.openId = null;
+      annState.focusId = null;
+      annState.scanned = false;
+      annState.scannedAt = 0;
+      annState.reviewedDecisions = [];
+      annState.pageId = msg.pageId;
+      // The main thread always follows a page-change state push with a scan.
+      // Show that work immediately and keep the previous page's findings out
+      // of the new page while it happens.
+      setAnnotationScanLoading(true);
+      renderAnnotations();
+    } else if (!annState.pageId && msg.pageId) {
+      annState.pageId = msg.pageId;
+    }
+    state.fileKey = msg.fileKey;
+    state.fileName = msg.fileName;
+    state.pageId = msg.pageId;
+    state.pageName = msg.pageName;
+    state.editorType = msg.editorType || null;
+    state.selection = msg.selection || [];
+    state.pageSections = msg.pageSections || [];
+    // Global legacy settings cannot establish the identity of the current file.
+    state.fileUrl = msg.fileUrl || "";
+    if (msg.settings) {
+      state.settings = Object.assign(state.settings, msg.settings);
+      if (firstState) {
+        $("backendUrl").value = state.settings.backendUrl || "";
+        $("authToken").value = state.settings.authToken || "";
+        // Checks deliberately do NOT restore. A run costs 6–12 minutes, so it
+        // should start from a choice made now, not from whatever was ticked last
+        // time — the Run button stays disabled ("Choose a check") until then.
+        applySelectedModes([], true);
+      }
+    } else if (firstState) {
+      $("backendUrl").value = state.settings.backendUrl;
+      showPanel("settings"); // first run — show where the backend lives
+    }
+    if (firstState) applyFontScale(state.settings.fontScale);
+    if (firstState) reviewHistory = Array.isArray(msg.history) ? msg.history : [];
+    annState.index = msg.findingIndex || {};
+    var savedJob = jobBelongsToCurrentFile(msg.lastJob) ? msg.lastJob : null;
+    if (firstState) lastSavedJob = savedJob || null;
+    if (firstState && savedJob && Array.isArray(savedJob.pendingAnnotations)) {
+      renderPendingAnnotations(savedJob.pendingAnnotations);
+    }
+    $("fileUrl").value = state.fileUrl;
+    $("fileUrlField").style.display = state.fileKey ? "none" : "";
+    if (!state.fileKey && !state.fileUrl) showPanel("settings");
+    if (msg.err) {
+      $("formError").textContent = "Plugin couldn't read " + msg.err +
+        " — you can still run a review by pasting the file link in Backend settings.";
+      $("formError").style.display = "block";
+    }
+    renderContext();
+    renderSelection();
+    renderMode();
+    renderReviewOptionsSummary();
+    // showPanel() no longer forces a tab, so opening lands wherever there is
+    // something to see. attachToJob below overrides this for an active run.
+    if (firstState) showFormTab(defaultFormTab());
+    if (firstState) checkHealth();
+    hasReceivedInitialState = true;
+    // Resume active work or reopen a completed conversation. Completed jobs
+    // remain replyable while the backend retains their Agent SDK session.
+    if (firstState && savedJob && !poll.timer) {
+      if (savedJob.backendUrl) state.settings.backendUrl = savedJob.backendUrl;
+      if (savedJob.thread && Array.isArray(savedJob.thread.messages)) {
+        thread = normaliseThread(savedJob.thread);
+        lastSavedJob.thread = thread;
+        // One-time migration for the formerly single saved conversation, so
+        // the feedback that was visible before this update is not stranded.
+        var wasAlreadySaved = reviewHistory.some(function (entry) { return entry.id === thread.id; });
+        if (!wasAlreadySaved && thread.messages.some(function (message) { return message.role === "assistant"; })) {
+          persistHistory("done", { modes: savedJob.modes, mode: savedJob.mode, endedAt: null });
+          // Store the generated conversation id as well, so the legacy
+          // last-job payload migrates once instead of on every plugin launch.
+          saveCurrentJob(savedJob.jobId, savedJob.modes, savedJob.mode);
+        }
+      }
+      if (savedJob.jobId) {
+        // Reopening the plugin should land on New check. The active run still
+        // resumes and its progress banner remains visible without hijacking
+        // the selected tab.
+        attachToJob(savedJob.jobId, undefined, { selectTab: false });
+      } else if (thread.messages.length) {
+        $("replyRow").style.display = "none";
+        showSavedConversation("Saved conversation · start a new one to continue", "review");
+      }
+    }
+  } else if (msg.type === "history-saved") {
+    reviewHistory = Array.isArray(msg.history) ? msg.history : reviewHistory;
+    $("historySaveStatus").className = "hint";
+    $("historySaveStatus").textContent = "Saved to History";
+    $("historySaveStatus").style.display = "block";
+    if ($("historyPanel").style.display === "block") renderHistory();
+  } else if (msg.type === "history-save-error") {
+    // History is best-effort, and a dev-imported build has no manifest `id`, so
+    // clientStorage is unavailable and this fires on every save — an error the
+    // designer can do nothing about. Stay quiet: clear the "Saving…" line so it
+    // doesn't hang there, and leave the reason in the console for us.
+    console.warn("CritCheck: couldn't save to History —", msg.error || "storage error");
+    $("historySaveStatus").textContent = "";
+    $("historySaveStatus").style.display = "none";
+  } else if (msg.type === "selection") {
+    state.selection = msg.selection || [];
+    if (msg.pageSections) state.pageSections = msg.pageSections;
+    renderSelection();
+  } else if (msg.type === "scope-check") {
+    scopeDrift.outside = msg.outside || [];
+    renderScopeDrift();
+  } else if (msg.type === "annotations-applied") {
+    renderApplyResult(msg.result || {});
+  } else if (msg.type === "copy-suggestion-applied") {
+    var appliedItem = msg.changed !== false && msg.finding_id ? findAnnotation(msg.finding_id) : null;
+    if (appliedItem) sendDesignCheckEvent("finding_copy_applied", findingEventRecord(appliedItem), appliedItem.message);
+    setAnnotationsStatus(msg.changed === false
+      ? "That text already matches the suggestion."
+      : 'Applied suggested text to "' + (msg.nodeName || "the text layer") + '" in Figma.');
+    if (msg.finding_id) refreshAnnotationCard(msg.finding_id);
+  } else if (msg.type === "copy-suggestion-apply-failed") {
+    setAnnotationsStatus(msg.error || "Couldn't apply the suggested text in Figma.");
+    if (msg.finding_id) refreshAnnotationCard(msg.finding_id);
+  } else if (msg.type === "design-check-annotations-deleted") {
+    renderAnnotationDeleteResult(msg.result || {});
+  } else if (msg.type === "annotations-loading") {
+    // The initial scan is prefetched in the background. Keep the New check
+    // tab interactive while Findings waits for its result.
+    setAnnotationScanLoading(true);
+    renderAnnotations();
+  } else if (msg.type === "annotations") {
+    setAnnotationScanLoading(false);
+    if (msg.annotationFeedback) annState.feedback = msg.annotationFeedback;
+    if (msg.findingIndex) annState.index = msg.findingIndex;
+    if (Array.isArray(msg.resolved)) annState.resolved = msg.resolved;
+    if (Array.isArray(msg.reviewedDecisions)) annState.reviewedDecisions = msg.reviewedDecisions;
+    setAnnotationsStatus("");
+    receiveAnnotations(msg.annotations, msg.pageId);
+  } else if (msg.type === "annotation-focused") {
+    var focusedId = msg.finding_id || annState.focusId;
+    if (!msg.finding_id || msg.finding_id === annState.focusId) annState.focusId = null;
+    if (focusedId) refreshAnnotationCard(focusedId);
+    setAnnotationsStatus("");
+  } else if (msg.type === "annotation-focus-failed") {
+    var failedFocusId = msg.finding_id || annState.focusId;
+    if (!msg.finding_id || msg.finding_id === annState.focusId) annState.focusId = null;
+    if (failedFocusId) refreshAnnotationCard(failedFocusId);
+    setAnnotationsStatus(msg.error || "Couldn't jump to that annotation.");
+    requestAnnotationList(true);
+  } else if (msg.type === "annotation-feedback-saved") {
+    var savedPending = annState.feedbackPending[msg.finding_id];
+    if (!savedPending || savedPending.requestId !== msg.requestId) return;
+    delete annState.feedbackPending[msg.finding_id];
+    if (!savedPending.clear) {
+      annState.feedback[msg.finding_id] = { ...savedPending.entry, stored_in: msg.stored_in };
+      sendDesignCheckEvent("finding_rated", savedPending.entry, savedPending.entry.message);
+    }
+    var savedDraft = annotationDraft(msg.finding_id);
+    if (savedDraft.noteDirty && savedDraft.note.trim() !== savedPending.note) {
+      setFeedbackStatus(msg.finding_id, "Unsaved feedback");
+    } else {
+      savedDraft.noteDirty = false;
+      setFeedbackStatus(msg.finding_id, savedPending.clear
+        ? "Feedback cleared."
+        : msg.stored_in === "file"
+          ? "Saved in this file — your team sees it too."
+          : "Saved on this device only.");
+    }
+    updateFeedbackControls(msg.finding_id);
+  } else if (msg.type === "review-history" && pendingHistoryRead && msg.requestId === pendingHistoryRead.requestId) {
+    pendingHistoryRead.resolve({ reviewedDecisions: msg.reviewedDecisions || [], resolvedFindings: msg.resolvedFindings || [] });
+  } else if (msg.type === "review-history-error" && pendingHistoryRead && msg.requestId === pendingHistoryRead.requestId) {
+    pendingHistoryRead.reject(new Error(msg.error || "Could not load review history."));
+  } else if (msg.type === "reviewed-decision-saved") {
+    if (msg.record) sendDesignCheckEvent("finding_rejected", rejectionEventRecord(msg.record), msg.record.message);
+    annState.reviewedDecisions = Array.isArray(msg.reviewedDecisions) ? msg.reviewedDecisions : [];
+    annState.reviewingId = null;
+    if (Array.isArray(msg.annotations)) receiveAnnotations(msg.annotations, msg.pageId);
+    else renderReviewed();
+    setAnnotationsStatus(msg.record && msg.record.stored_in === "file"
+      ? "Rejected. Saved in this file for your team. You can undo it below."
+      : "Rejected. Saved on this device only. You can undo it below.");
+    drainFindingActions();
+  } else if (msg.type === "reviewed-decision-undone") {
+    // Read the decision before the refreshed list drops it.
+    var undone = annState.reviewedDecisions.filter(function (entry) { return entry.finding_id === msg.finding_id; })[0];
+    if (undone) sendDesignCheckEvent("finding_rejection_undone", rejectionEventRecord(undone), undone.message);
+    annState.reviewedDecisions = Array.isArray(msg.reviewedDecisions) ? msg.reviewedDecisions : [];
+    annState.reviewingId = null;
+    if (Array.isArray(msg.annotations)) receiveAnnotations(msg.annotations, msg.pageId);
+    else renderReviewed();
+    setAnnotationsStatus("Rejection undone. This issue can appear in future checks.");
+    drainFindingActions();
+  } else if (msg.type === "reviewed-decision-error") {
+    annState.reviewingId = null;
+    if (msg.finding_id) refreshAnnotationCard(msg.finding_id);
+    renderReviewed();
+    setAnnotationsStatus("Couldn't save the decision: " + (msg.error || "Unknown error"));
+    showFollowupToast("Couldn't save that change: " + (msg.error || "Unknown error"), null, null, "error", 7000);
+    drainFindingActions();
+  } else if (msg.type === "annotation-resolved") {
+    if (msg.record) sendDesignCheckEvent("finding_resolved", msg.record, msg.record.message);
+    annState.resolved = Array.isArray(msg.resolved) ? msg.resolved : [];
+    if (Array.isArray(msg.annotations)) annState.items = msg.annotations;
+    else if (msg.record) annState.items = annState.items.filter(function (item) { return item.finding_id !== msg.record.finding_id; });
+    if (msg.annotationFeedback) annState.feedback = msg.annotationFeedback;
+    annState.openId = null;
+    annState.focusId = null;
+    annState.resolvingId = null;
+    setAnnotationsStatus("Resolved. You can restore it below.");
+    renderAnnotations();
+    drainFindingActions();
+  } else if (msg.type === "annotation-unresolved") {
+    // Read the resolved record before the refreshed list drops it.
+    var restored = annState.resolved.filter(function (entry) { return entry.finding_id === msg.finding_id; })[0];
+    if (restored) sendDesignCheckEvent("finding_restored", restored, restored.message);
+    annState.resolved = Array.isArray(msg.resolved) ? msg.resolved : [];
+    if (msg.annotationFeedback) annState.feedback = msg.annotationFeedback;
+    if (Array.isArray(msg.annotations)) receiveAnnotations(msg.annotations, msg.pageId);
+    else renderAnnotations();
+    setAnnotationsStatus("Restored on the canvas.");
+  } else if (msg.type === "annotation-resolve-failed") {
+    // Nothing was deleted: the record is written before the file is touched,
+    // so a storage failure aborts the resolve instead of losing the finding.
+    var failedResolveId = msg.finding_id || annState.resolvingId;
+    // Restore failures arrive here too; they must not end a resolve that is
+    // still saving, or the next queued action would start on top of it.
+    if (!msg.finding_id || msg.finding_id === annState.resolvingId) annState.resolvingId = null;
+    if (failedResolveId) refreshAnnotationCard(failedResolveId);
+    setAnnotationsStatus((msg.error || "Couldn't resolve that finding.") + " Nothing was deleted.");
+    showFollowupToast((msg.error || "Couldn't resolve that finding.") + " Nothing was deleted.", null, null, "error", 7000);
+    requestAnnotationList(true);
+    drainFindingActions();
+  } else if (msg.type === "annotation-feedback-save-error") {
+    var failedPending = annState.feedbackPending[msg.finding_id];
+    if (!failedPending || failedPending.requestId !== msg.requestId) return;
+    delete annState.feedbackPending[msg.finding_id];
+    if (failedPending.previous) annState.feedback[msg.finding_id] = failedPending.previous;
+    else delete annState.feedback[msg.finding_id];
+    var failedDraft = annotationDraft(msg.finding_id);
+    var noteChangedSinceSubmit = failedDraft.noteDirty && String(failedDraft.note || "").trim() !== failedPending.note;
+    failedDraft.noteDirty = true;
+    if (!noteChangedSinceSubmit) failedDraft.note = failedPending.note;
+    setFeedbackStatus(msg.finding_id, "Couldn't save feedback. Try again.");
+    refreshAnnotationCard(msg.finding_id);
+  }
+};
+
+function renderContext() {
+  $("context").textContent = (state.fileName || "Untitled") + " · " + (state.pageName || "");
+  $("scopePageName").textContent = '— "' + state.pageName + '"';
+  $("askScopePageName").textContent = '— "' + state.pageName + '"';
+  prefillPrdFromFileName();
+}
+
+/** A file named "ABC-123 Billing settings" names its own PRD. Lift the key
+ *  into the PRD box so the reviewer SEES what it will be judged against — the
+ *  backend resolves it to the real ticket. Never overwrite typed text, and
+ *  never re-fill a box the user deliberately cleared. */
+var JIRA_KEY_RE = /\b[A-Z][A-Z0-9_]*-\d+\b/;
+var prdPrefilledWith = null;
+
+function detectedPrdKey() {
+  var match = String(state.fileName || "").match(JIRA_KEY_RE);
+  return match ? match[0].toUpperCase() : null;
+}
+
+function prefillPrdFromFileName() {
+  var key = detectedPrdKey();
+  if (!key || key === prdPrefilledWith) return;
+  var field = $("prd");
+  if (field.value.trim()) return;
+  field.value = key;
+  prdPrefilledWith = key;
+  renderReviewOptionsSummary();
+}
+
+// One section reads differently from five frames inside it, so say which.
+function selectionSection() {
+  var sections = state.selection.map(function (s) { return s.section; });
+  var first = sections[0];
+  return first && sections.every(function (s) { return s === first; }) ? first : null;
+}
+
+function selectionNoun() {
+  var types = state.selection.map(function (s) { return s.type; });
+  if (types.length && types.every(function (t) { return t === "SECTION"; })) {
+    return types.length === 1 ? "section" : "sections";
+  }
+  return types.length === 1 ? "frame" : "frames";
+}
+
+function renderSelection() {
+  var names = state.selection.map(function (s) { return s.name; });
+  var joined = names.join(", ");
+  var section = selectionSection();
+  var label;
+  if (!names.length) {
+    label = "(nothing selected)";
+  } else {
+    label = "(" + names.length + " " + selectionNoun() +
+      (section ? ' in "' + section + '"' : "") + ": " +
+      joined.slice(0, 60) + (joined.length > 60 ? "…" : "") + ")";
+  }
+  $("scopeSelectionNames").textContent = label;
+  $("scopeSelection").disabled = !names.length;
+  if (names.length) {
+    // A canvas selection is already an explicit scope choice. Keep Whole page
+    // available as an intentional override, but don't make the user repeat
+    // the selection they just made by clicking this radio button.
+    $("scopeSelection").checked = true;
+  } else if ($("scopeSelection").checked) {
+    document.querySelector('input[name=scope][value=page]').checked = true;
+  }
+  syncCustomAreaVisibility();
+  $("askScopeSelectionNames").textContent = label;
+  $("askScopeSelection").disabled = !names.length;
+  if (names.length) {
+    $("askScopeSelection").checked = true;
+  } else if ($("askScopeSelection").checked) {
+    document.querySelector('input[name=askScope][value=page]').checked = true;
+  }
+  syncCustomAreaVisibility("ask");
+}
+
+function syncCustomAreaVisibility(source) {
+  var selected = document.querySelector(source === "ask" ? 'input[name=askScope]:checked' : 'input[name=scope]:checked');
+  $(source === "ask" ? "askCustomArea" : "customArea").style.display = selected && selected.value === "custom" ? "" : "none";
+}
+
+function saveSettings() {
+  state.settings.backendUrl = $("backendUrl").value.trim() || "http://localhost:8787";
+  state.settings.authToken = $("authToken").value.trim();
+  state.settings.modes = selectedModes();
+  state.settings.mode = state.settings.modes.length === 1 ? state.settings.modes[0] : null;
+  state.settings.fontScale = clampFontScale(state.settings.fontScale || FONT_SCALE_DEFAULT);
+  post({ type: "save-settings", settings: state.settings });
+}
+
+var saveTimer = null;
+["backendUrl", "authToken"].forEach(function (id) {
+  $(id).addEventListener("input", function () {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveSettings, 400);
+  });
+});
+var fileUrlTimer = null;
+$("fileUrl").addEventListener("input", function () {
+  state.fileUrl = $("fileUrl").value.trim();
+  clearTimeout(fileUrlTimer);
+  fileUrlTimer = setTimeout(function () {
+    post({ type: "save-file-url", url: state.fileUrl });
+  }, 400);
+});
+$("testBtn").onclick = function () { saveSettings(); checkHealth(); };
+$("fontSizeDown").onclick = function () { nudgeFontScale(-FONT_SCALE_STEP); };
+$("fontSizeUp").onclick = function () { nudgeFontScale(FONT_SCALE_STEP); };
+$("designCheckTopTab").onclick = function () { showTopLevelTab("design"); showDesignTab("review"); };
+$("reviewTab").onclick = function () { showFormTab("review"); };
+$("questionTab").onclick = function () { showFormTab("question"); };
+$("findingsTopTab").onclick = function () { showTopLevelTab("findings"); showFindingsTab("annotations"); };
+$("settingsTopTab").onclick = function () { showTopLevelTab("settings"); };
+$("annotationsTab").onclick = function () { showFormTab("annotations"); };
+$("historyTab").onclick = function () { showFormTab("history"); renderHistory(); };
+$("designCheckTopTab").addEventListener("keydown", handleTabKeydown);
+$("reviewTab").addEventListener("keydown", handleTabKeydown);
+$("questionTab").addEventListener("keydown", handleTabKeydown);
+$("findingsTopTab").addEventListener("keydown", handleTabKeydown);
+$("settingsTopTab").addEventListener("keydown", handleTabKeydown);
+$("annotationsTab").addEventListener("keydown", handleTabKeydown);
+$("historyTab").addEventListener("keydown", handleTabKeydown);
+$("postMoreBtn").onclick = postMoreFindings;
+$("runDetailsToggle").onclick = function () {
+  setRunDetails($("runDetails").style.display === "none");
+};
+$("annotationsResolvedToggle").onclick = function () {
+  annState.showResolved = !annState.showResolved;
+  renderResolved();
+};
+$("annotationsReviewedToggle").onclick = function () {
+  annState.showReviewed = !annState.showReviewed;
+  renderReviewed();
+};
+$("annotationsRescanBtn").onclick = function () {
+  setAnnotationsStatus("");
+  requestAnnotationList(true);
+};
+$("askTabBtn").onclick = startQuestion;
+$("runBtn").onclick = startRun;
+$("connectOauthBtn").onclick = connectFigmaOAuth;
+$("disconnectOauthBtn").onclick = disconnectFigmaOAuth;
+$("deleteAnnotationsListBtn").onclick = deleteDesignCheckAnnotations;
+$("cancelBtn").onclick = cancelRun;
+$("newBtn").onclick = startNewCheck;
+function startNewCheck() {
+  if ($("runBanner").style.display !== "none" || poll.cancelRequested) {
+    showFormTab("review");
+    $("formError").textContent = "Wait for the current check to finish canceling before starting another one.";
+    $("formError").style.display = "block";
+    return;
+  }
+  stopPolling();
+  poll.jobId = null;
+  resetThread("review", null);
+  lastSavedJob = null;
+  post({ type: "save-last-job", job: null });
+  $("reviewCard").style.display = "none";
+  showRunBanner(false);
+  hideFollowupToast();
+  showPanel("form");
+  showFormTab("review");
+}
+function sendReply() {
+  var text = $("replyText").value.trim();
+  if (!text || $("replyBtn").disabled) return;
+  $("replyBtn").disabled = true;
+  var parentJobId = poll.jobId;
+  api("/jobs/" + poll.jobId + "/reply", { method: "POST", body: { text: text } }).then(function (r) {
+    // A follow-up in either kind of conversation is a question to the reviewer.
+    sendRunEvent("question_asked", {
+      review_id: r.jobId,
+      mode: normaliseModes(thread.modes, thread.mode).join(","),
+      status: "started",
+    }, { source: thread.kind === "ask" ? "ask_reply" : "review_reply", parent_review_id: parentJobId });
+    $("replyText").value = "";
+    appendThread("user", text, r.jobId);
+    saveCurrentJob(r.jobId, thread.modes, thread.mode);
+    attachToJob(r.jobId); // same polling UI; the reply continues the session
+  }).catch(function (e) {
+    post({ type: "notify", message: "Reply failed: " + e.message, error: true });
+  }).finally(function () { $("replyBtn").disabled = false; });
+}
+$("replyBtn").onclick = sendReply;
+
+// Enter sends, Shift+Enter (or Cmd/Ctrl+Enter) drops a new line.
+function submitOnEnter(send) {
+  return function (e) {
+    if (e.key !== "Enter" || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.isComposing || e.keyCode === 229) return; // mid-IME composition
+    e.preventDefault();
+    send();
+  };
+}
+$("askQuestionText").addEventListener("keydown", submitOnEnter(startQuestion));
+$("replyText").addEventListener("keydown", submitOnEnter(sendReply));
+[].forEach.call(document.querySelectorAll('input[name=severity]'), function (el) {
+  el.onchange = function () {
+    renderMode();
+    renderReviewOptionsSummary();
+  };
+});
+$("prd").addEventListener("input", renderReviewOptionsSummary);
+[].forEach.call(document.querySelectorAll("input[name=scope]"), function (el) {
+  el.onchange = function () {
+    syncCustomAreaVisibility();
+  };
+});
+[].forEach.call(document.querySelectorAll("input[name=askScope]"), function (el) {
+  el.onchange = function () {
+    syncCustomAreaVisibility("ask");
+  };
+});
+[].forEach.call(document.querySelectorAll("input[name=modes]"), function (el) {
+  el.onchange = function () {
+    changeModeSelection(this);
+  };
+});
+
+// The first canvas scan is prefetched after init, but its loading state must
+// not block the New check surface. Findings reuses the result when opened.
+setAnnotationScanLoading(false);
+renderAnnotations();
+post({ type: "init" });
+</script>
+</body>
+</html>

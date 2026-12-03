@@ -1,0 +1,65 @@
+{
+  "name": "critcheck",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local MCP server, Claude Code skills, and Figma plugin for evidence-grounded Figma design reviews.",
+  "type": "module",
+  "bin": {
+    "critcheck": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.test.js",
+    ".claude/skills",
+    "team-profile",
+    "docs",
+    ".env.example",
+    ".mcp.json",
+    "SETUP.md",
+    "NOTICE",
+    "SECURITY.md",
+    "SUPPORT.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsc --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run test:unit && npm run test:scripts",
+    "test:unit": "tsc && node --test \"dist/**/*.test.js\"",
+    "test:scripts": "node --test scripts/*.test.mjs",
+    "comments:report": "node scripts/comment-report.mjs",
+    "comments:analyze": "node scripts/analyze-comments.mjs",
+    "validate:skills": "node scripts/validate-skills.mjs",
+    "check:plugin": "node scripts/check-plugin.mjs && node --check backend/server.mjs && node --check backend/figma-oauth.mjs && npm --prefix backend test",
+    "check:public": "node scripts/check-public-content.mjs",
+    "check:release": "node scripts/check-release-readiness.mjs",
+    "licenses:report": "node scripts/report-dependency-licenses.mjs",
+    "pack:check": "node scripts/check-package.mjs",
+    "verify": "npm run test && npm run validate:skills && npm run check:plugin && npm run check:public && npm run pack:check",
+    "smoke": "node scripts/live-smoke.mjs",
+    "smoke:stage": "node scripts/live-smoke.mjs --stage"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Workato-All/critcheck-figma-design-review.git"
+  },
+  "homepage": "https://github.com/Workato-All/critcheck-figma-design-review#readme",
+  "bugs": {
+    "url": "https://github.com/Workato-All/critcheck-figma-design-review/issues"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.7.0",
+    "dotenv": "^16.4.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.4"
+  }
+}

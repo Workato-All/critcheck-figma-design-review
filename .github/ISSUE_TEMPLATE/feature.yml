@@ -1,0 +1,34 @@
+name: Feature request
+description: Propose a generic, evidence-backed improvement.
+title: "[Feature]: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Company-specific design rules belong in a team profile. Do not include private examples or links.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Who experiences it, in what situation, and what evidence do you have?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and tradeoffs
+  - type: checkboxes
+    id: boundaries
+    attributes:
+      label: Boundaries
+      options:
+        - label: This is generic behavior, not a company/product-specific rule.
+          required: true
+        - label: I removed secrets and private/company/customer/person data.
+          required: true

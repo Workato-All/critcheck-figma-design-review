@@ -1,0 +1,58 @@
+name: Bug report
+description: Report a reproducible problem using synthetic or public evidence.
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include tokens, private Figma URLs or file keys, screenshots, company standards, customer data, or people names. Report security issues privately using SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: 1.0.0 or commit SHA
+    validations:
+      required: true
+  - type: dropdown
+    id: path
+    attributes:
+      label: Path
+      options:
+        - Figma plugin + local backend
+        - Claude Code skills in this repository
+        - Development/tests
+        - Other/unsupported
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Synthetic reproduction
+      description: Use placeholders or a deliberately public test file.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: macOS or Windows version, Node 22.x, Claude Code version
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed secrets, private links/file keys, private screenshots/content, names, and customer/company data.
+          required: true
