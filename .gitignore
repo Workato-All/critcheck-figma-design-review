@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.env
+.DS_Store
+
+# Private review corpora and generated analysis never belong in source control.
+data/
+
+# Local team-specific profiles can be kept outside the public starter when a
+# team does not want its rules in version control.
+team-profile.local/
+
+# Backend-owned Figma OAuth session for one person on one machine.
+.figma-oauth-tokens.json*
+**/.figma-oauth-tokens.json*
+.env.*
+!.env.example

@@ -1,0 +1,20 @@
+{
+  "name": "CritCheck",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": [
+    "figma"
+  ],
+  "documentAccess": "dynamic-page",
+  "enablePrivatePluginApi": true,
+  "networkAccess": {
+    "allowedDomains": [
+      "http://localhost:8787"
+    ],
+    "devAllowedDomains": [
+      "http://localhost:8787"
+    ],
+    "reasoning": "Talks only to the CritCheck backend running on the reviewer's own machine. Teams that deploy the backend elsewhere must replace these entries with their exact HTTPS origin before importing the plugin."
+  }
+}

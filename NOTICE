@@ -1,0 +1,7 @@
+CritCheck
+
+Copyright (c) 2026 Workato Inc. Licensed under the MIT License (see LICENSE).
+
+Originally developed at Workato.
+
+This software may be used with certain third-party and proprietary components that are not included in this distribution. Third-party JavaScript packages retain their respective copyright notices and license terms (see individual package licenses). Use of this software may also depend on the Claude Agent SDK and associated platform binaries, which are proprietary to Anthropic (or the applicable rights holder) and must be separately obtained and licensed by the user. Workato makes no representation regarding, and assumes no responsibility for, such third-party components.

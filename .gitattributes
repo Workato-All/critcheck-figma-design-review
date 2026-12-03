@@ -1,0 +1,6 @@
+# Local working docs never ship in an exported archive (git archive respects export-ignore)
+PLAN-*.md export-ignore
+
+# Keep line endings identical on every platform so a Windows clone does not break
+# the skill files or the tests that read source text.
+* text=auto eol=lf

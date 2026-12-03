@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "status": "draft",
+  "organizationName": null,
+  "profileOwner": null,
+  "lastReviewed": null,
+  "authoritative": false,
+  "defaultPostingLevel": 2,
+  "reviewPrinciples": "review-standards.md",
+  "writingGuidelines": "writing-guidelines.md",
+  "glossary": "glossary.md",
+  "examples": "examples.md",
+  "sourceNotes": "sources.md"
+}
