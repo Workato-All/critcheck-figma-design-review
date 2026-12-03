@@ -54,7 +54,7 @@
     "url": "https://github.com/Workato-All/critcheck-figma-design-review/issues"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.7.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "dotenv": "^16.4.5",
     "zod": "^4.6.7"
   },
